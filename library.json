@@ -1,0 +1,25 @@
+{
+  "name": "ESPAsyncOpenTherm",
+  "version": "0.1.0",
+  "description": "A lightweight, fully non-blocking OpenTherm communication library for ESP boards.",
+  "keywords": [
+    "OpenTherm",
+    "ESP8266",
+    "ESP32",
+    "Arduino",
+    "asynchronous"
+  ],
+  "authors": [
+    {
+      "name": "Alex Bratchik",
+      "email": "abratchik@gmail.com"
+    }
+  ],
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": [
+    "espressif8266",
+    "espressif32"
+  ],
+  "headers": "ESPAsyncOpenTherm.h"
+}
