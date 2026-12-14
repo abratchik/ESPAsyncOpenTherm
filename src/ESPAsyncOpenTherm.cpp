@@ -78,6 +78,17 @@ void AsyncOpenTherm::end() {
     DEBUG_ASYNC_OPENTHERM("stopped");
 }
 
+bool AsyncOpenTherm::send(MessageType type, OpenThermMessageID id,
+                          uint16_t data, ResponseCallback callback) {
+
+    uint32_t request = AsyncOpenTherm::makeMessage(type, id, data);
+    if (!send(request, callback)) {
+        DEBUG_ASYNC_OPENTHERM("OT request failed");
+        return false;
+    }            
+    return true;
+}
+
 bool AsyncOpenTherm::send(uint32_t request, ResponseCallback callback) {
     if (!initialized || txPin == NOT_CONNECTED || state != State::IDLE ||
         !hasEvenParity(request) || !isMasterRequest(request)) {

@@ -64,6 +64,8 @@ public:
               bool txInverted = false);
     void end();
     bool send(uint32_t request, ResponseCallback callback = nullptr);
+    bool send(MessageType type, OpenThermMessageID id,
+              uint16_t data, ResponseCallback = nullptr);
     void run();
 
     static const char* stateName(State status);
