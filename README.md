@@ -20,11 +20,14 @@ such as boilers without blocking the main loop.
   reports a completed response or timeout.
 - `send(request, callback)` optionally reports transaction completion with
   the response frame and `DONE`, `TIMEOUT`, or `ERROR` status.
+- Diagnostic output is emitted by the library through
+  `DEBUG_ASYNC_OPENTHERM`; enable it with `DEBUG_ESP_ASYNC_OPENTHERM` and set
+  `DEBUG_ESP_PORT` to the desired Arduino serial port.
 - `takeRxOverflow()` reports and clears an edge-queue overflow; the
   `invalidFrameCount()` counter reports frames rejected by parity validation.
 
 The decoder assumes 1 ms OpenTherm bits (500 µs half-bits), MSB-first framing,
-and even parity. `begin(rxPin, txPin, rxInverted, txInverted)` allows signal
+and even parity. `init(rxPin, txPin, rxInverted, txInverted)` allows signal
 polarity to be configured independently.
 `readReceivedFrame(frame)` returns each decoded frame once; if multiple valid
 frames arrive before the application reads them, the most recent frame is
@@ -33,12 +36,14 @@ returned.
 ```cpp
 AsyncOpenTherm openTherm;
 
-void onResponse(uint32_t response, AsyncOpenTherm::State status) {
+void onResponse(OpenThermMessageID id, AsyncOpenTherm::MessageType type, 
+                AsyncOpenTherm::State status,
+                uint16_t data ) {
   // Called from run(), outside interrupt context.
 }
 
 void setup() {
-  openTherm.begin(5, 4); // RX/TX connect to an OpenTherm interface circuit
+  openTherm.init(5, 4); // RX/TX connect to an OpenTherm interface circuit
   const uint32_t request = AsyncOpenTherm::makeMessage(
       AsyncOpenTherm::MessageType::READ_DATA, OpenThermMessageID::Status, 0);
   openTherm.send(request, onResponse); // callback is optional
@@ -52,12 +57,13 @@ void loop() {
 The callback runs once from `run()` after a transaction completes. A response
 frame triggers it only when the response data ID matches the request. A
 matching READ_ACK/WRITE_ACK reports `DONE`; a matching DATA_INVALID,
-UNKNOWN_DATA_ID, or unexpected response type reports `ERROR`, with the received
-frame passed to the callback. A timeout reports `TIMEOUT` with response `0`,
-because no response frame (and thus no response ID) was received. An RX queue
-overflow during a transaction reports `ERROR` with response `0`; frames with a
-different ID and frames with invalid parity do not trigger the callback.
-Rejected `send()` calls do not invoke it.
+UNKNOWN_DATA_ID, or unexpected response type reports `ERROR`, with the decoded
+response ID, type, and data passed to the callback. A timeout reports
+`TIMEOUT`; RX overflow during a transaction reports `ERROR`. For either case
+with no response frame, the callback receives the request ID, type
+`MessageType::NO_RESPONSE`, and data `0`. Frames with a different ID and frames
+with invalid parity do not trigger the callback. Rejected `send()` calls do
+not invoke it.
 
 ## Hardware and limitations
 
@@ -80,7 +86,7 @@ is present but has not yet been validated.
 
 Only one `AsyncOpenTherm` instance can be active at a time. RX and TX must
 connect to the logic-level side of an OpenTherm interface circuit. Call
-`begin()` while the bus is idle so the first captured edge can establish the
+`init()` while the bus is idle so the first captured edge can establish the
 frame boundary.
 
 ## Installation
@@ -92,13 +98,18 @@ directory, or add this repository as a Git dependency once it is published.
 ## Example
 
 Open `examples/BasicUsage/BasicUsage.ino` for a request/response example.
-Change `OT_RX_PIN` and `OT_TX_PIN` to match your interface wiring.
+Change `OT_RX_PIN` and `OT_TX_PIN` to match your interface wiring. The example
+uses the serial port for the library's debug output.
 
 Build the example from the repository root with PlatformIO:
 
 ```sh
 pio run
 ```
+
+`platformio.ini` enables library diagnostics with
+`DEBUG_ESP_ASYNC_OPENTHERM` and routes them to `Serial` using `DEBUG_ESP_PORT`.
+Remove those build flags to silence the library diagnostics.
 
 ## Project layout
 
@@ -108,6 +119,7 @@ ESPAsyncOpenTherm/
 │   └── BasicUsage/
 │       └── BasicUsage.ino
 ├── src/
+│   ├── ESPAsyncOpenTherm.cpp
 │   ├── ESPAsyncOpenTherm.h
 │   └── OTManchesterDecoder.h
 ├── library.json

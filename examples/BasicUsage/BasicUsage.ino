@@ -5,24 +5,32 @@ constexpr uint8_t OT_RX_PIN = 5;
 constexpr uint8_t OT_TX_PIN = 4;
 AsyncOpenTherm openTherm;
 
-void onOpenThermResponse(uint32_t response, AsyncOpenTherm::State status) {
+void onOpenThermResponse(OpenThermMessageID id,
+                         AsyncOpenTherm::MessageType type,
+                         AsyncOpenTherm::State status,
+                         uint16_t data) {
   Serial.print("Transaction status: ");
   switch (status) {
     case AsyncOpenTherm::State::DONE:
       Serial.println("DONE");
-      Serial.print("Response: 0x");
-      Serial.println(response, HEX);
       break;
     case AsyncOpenTherm::State::TIMEOUT:
       Serial.println("TIMEOUT");
       break;
     case AsyncOpenTherm::State::ERROR:
       Serial.println("ERROR");
-      Serial.print("Error response: 0x");
-      Serial.println(response, HEX);
       break;
     default:
       break;
+  }
+
+  if (type != AsyncOpenTherm::MessageType::NO_RESPONSE) {
+    Serial.print("Response ID: ");
+    Serial.print(static_cast<uint8_t>(id));
+    Serial.print(", type: ");
+    Serial.print(static_cast<uint8_t>(type));
+    Serial.print(", data: 0x");
+    Serial.println(data, HEX);
   }
 }
 
@@ -31,7 +39,7 @@ void setup() {
 
   // Both pins connect to a logic-level OpenTherm interface, never directly
   // to the OpenTherm bus.
-  if (!openTherm.begin(OT_RX_PIN, OT_TX_PIN)) {
+  if (!openTherm.init(OT_RX_PIN, OT_TX_PIN)) {
     Serial.println("Failed to initialize the OpenTherm interface pins.");
     return;
   }
