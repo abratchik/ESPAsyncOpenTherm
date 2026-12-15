@@ -71,15 +71,15 @@ void AsyncOpenTherm::end() {
         activeInstance() = nullptr;
     }
     initialized = false;
-    state = State::IDLE;
+    state = OTState::IDLE;
     txFinished = false;
     resetRxQueue();
     decoder.reset();
     DEBUG_ASYNC_OPENTHERM("stopped");
 }
 
-bool AsyncOpenTherm::send(MessageType type, OpenThermMessageID id,
-                          uint16_t data, ResponseCallback callback) {
+bool AsyncOpenTherm::send(OTMessageType type, OpenThermMessageID id,
+                          uint16_t data, OTResponseCallback callback) {
 
     uint32_t request = AsyncOpenTherm::makeMessage(type, id, data);
     if (!send(request, callback)) {
@@ -89,8 +89,8 @@ bool AsyncOpenTherm::send(MessageType type, OpenThermMessageID id,
     return true;
 }
 
-bool AsyncOpenTherm::send(uint32_t request, ResponseCallback callback) {
-    if (!initialized || txPin == NOT_CONNECTED || state != State::IDLE ||
+bool AsyncOpenTherm::send(uint32_t request, OTResponseCallback callback) {
+    if (!initialized || txPin == NOT_CONNECTED || state != OTState::IDLE ||
         !hasEvenParity(request) || !isMasterRequest(request)) {
         DEBUG_ASYNC_OPENTHERM(
             "send rejected: initialized=%u TX=%u state=%u parity=%u requestType=%u",
@@ -107,7 +107,7 @@ bool AsyncOpenTherm::send(uint32_t request, ResponseCallback callback) {
     transactionTimedOut = false;
     transactionResultAvailable = false;
     responseCallback = callback;
-    responseMessageType = MessageType::NO_RESPONSE;
+    responseMessageType = OTMessageType::NO_RESPONSE;
     rxTransactionError = false;
     rxFrameAvailable = false;
     rxBuffer = 0;
@@ -120,7 +120,7 @@ bool AsyncOpenTherm::send(uint32_t request, ResponseCallback callback) {
     rxOverflow = false;
     txTimerActive = true;
     decoder.reset();
-    state = State::SENDING;
+    state = OTState::SENDING;
     interrupts();
 
     DEBUG_ASYNC_OPENTHERM("sending request 0x%08lx",
@@ -134,7 +134,7 @@ bool AsyncOpenTherm::send(uint32_t request, ResponseCallback callback) {
     txTicker.attach_us(500, transmitTickerCallback);
 #else
     txTimerActive = false;
-    state = State::IDLE;
+    state = OTState::IDLE;
     DEBUG_ASYNC_OPENTHERM("send failed: no supported TX timer on this platform");
     return false;
 #endif
@@ -142,30 +142,30 @@ bool AsyncOpenTherm::send(uint32_t request, ResponseCallback callback) {
 }
 
 void AsyncOpenTherm::run() {
-    if (state == State::SENDING && txFinished) {
-        state = State::AWAITING;
+    if (state == OTState::SENDING && txFinished) {
+        state = OTState::AWAITING;
         deadline = txFinishedAt + RESPONSE_WINDOW;
     }
 
     decodeReceivedEdges();
 
     switch (state) {
-        case State::AWAITING:
+        case OTState::AWAITING:
             if (responseReady) {
                 finishTransaction(isSuccessfulResponse(responseMessageType)
-                                      ? State::DONE
-                                      : State::ERROR,
+                                      ? OTState::DONE
+                                      : OTState::ERROR,
                                   static_cast<uint32_t>(rxBuffer), true);
             } else if (rxTransactionError) {
-                finishTransaction(State::ERROR, 0, false);
+                finishTransaction(OTState::ERROR, 0, false);
             } else if ((int32_t)(micros() - deadline) >= 0) {
-                finishTransaction(State::TIMEOUT, 0, false);
+                finishTransaction(OTState::TIMEOUT, 0, false);
             }
             break;
 
-        case State::DONE:
-        case State::TIMEOUT:
-            state = State::IDLE;
+        case OTState::DONE:
+        case OTState::TIMEOUT:
+            state = OTState::IDLE;
             break;
 
         default:
@@ -173,13 +173,13 @@ void AsyncOpenTherm::run() {
     }
 }
 
-const char* AsyncOpenTherm::stateName(State status) {
+const char* AsyncOpenTherm::stateName(OTState status) {
     switch (status) {
-        case State::DONE:
+        case OTState::DONE:
             return "DONE";
-        case State::TIMEOUT:
+        case OTState::TIMEOUT:
             return "TIMEOUT";
-        case State::ERROR:
+        case OTState::ERROR:
             return "ERROR";
         default:
             return "UNKNOWN";
@@ -187,7 +187,7 @@ const char* AsyncOpenTherm::stateName(State status) {
 }
 
 bool AsyncOpenTherm::isIdle() const {
-    return state == State::IDLE;
+    return state == OTState::IDLE;
 }
 
 bool AsyncOpenTherm::succeeded() const {
@@ -202,7 +202,7 @@ bool AsyncOpenTherm::timedOut() const {
     return transactionTimedOut;
 }
 
-AsyncOpenTherm::State AsyncOpenTherm::getState() const {
+OTState AsyncOpenTherm::getState() const {
     return state;
 }
 
@@ -216,7 +216,7 @@ bool AsyncOpenTherm::takeTransactionResult(bool& success) {
     return true;
 }
 
-uint32_t AsyncOpenTherm::makeMessage(MessageType type, OpenThermMessageID id,
+uint32_t AsyncOpenTherm::makeMessage(OTMessageType type, OpenThermMessageID id,
                                      uint16_t data) {
     uint32_t message =
         (static_cast<uint32_t>(type) << 28U) |
@@ -276,8 +276,8 @@ bool AsyncOpenTherm::hasEvenParity(uint32_t value) {
 
 bool AsyncOpenTherm::isMasterRequest(uint32_t message) {
     const uint8_t type = static_cast<uint8_t>((message >> 28U) & 0x07U);
-    return type == static_cast<uint8_t>(MessageType::READ_DATA) ||
-           type == static_cast<uint8_t>(MessageType::WRITE_DATA);
+    return type == static_cast<uint8_t>(OTMessageType::READ_DATA) ||
+           type == static_cast<uint8_t>(OTMessageType::WRITE_DATA);
 }
 
 bool AsyncOpenTherm::hasMatchingResponseId(uint32_t response) const {
@@ -288,26 +288,26 @@ bool AsyncOpenTherm::hasMatchingResponseId(uint32_t response) const {
     return requestId == responseId;
 }
 
-bool AsyncOpenTherm::isSuccessfulResponse(MessageType responseType) const {
+bool AsyncOpenTherm::isSuccessfulResponse(OTMessageType responseType) const {
     const uint8_t requestType =
         static_cast<uint8_t>((txBuffer >> 28U) & 0x07U);
-    return requestType == static_cast<uint8_t>(MessageType::READ_DATA)
-        ? responseType == MessageType::READ_ACK
-        : responseType == MessageType::WRITE_ACK;
+    return requestType == static_cast<uint8_t>(OTMessageType::READ_DATA)
+        ? responseType == OTMessageType::READ_ACK
+        : responseType == OTMessageType::WRITE_ACK;
 }
 
-void AsyncOpenTherm::finishTransaction(State status, uint32_t response,
+void AsyncOpenTherm::finishTransaction(OTState status, uint32_t response,
                                        bool hasResponse) {
     state = status;
-    transactionSucceeded = status == State::DONE;
-    transactionTimedOut = status == State::TIMEOUT;
+    transactionSucceeded = status == OTState::DONE;
+    transactionTimedOut = status == OTState::TIMEOUT;
     transactionResultAvailable = true;
     const OpenThermMessageID responseId = hasResponse
         ? static_cast<OpenThermMessageID>((response >> 16U) & 0xFFU)
         : static_cast<OpenThermMessageID>((txBuffer >> 16U) & 0xFFU);
-    const MessageType responseType = hasResponse
-        ? static_cast<MessageType>((response >> 28U) & 0x07U)
-        : MessageType::NO_RESPONSE;
+    const OTMessageType responseType = hasResponse
+        ? static_cast<OTMessageType>((response >> 28U) & 0x07U)
+        : OTMessageType::NO_RESPONSE;
     const uint16_t responseData = hasResponse
         ? static_cast<uint16_t>(response & 0xFFFFU)
         : 0U;
@@ -317,9 +317,9 @@ void AsyncOpenTherm::finishTransaction(State status, uint32_t response,
                           static_cast<unsigned>(responseType),
                           responseData);
 
-    const ResponseCallback callback = responseCallback;
+    const OTResponseCallback callback = responseCallback;
     responseCallback = nullptr;
-    state = State::IDLE;
+    state = OTState::IDLE;
     if (callback != nullptr) {
         callback(responseId, responseType, status, responseData );
     }
@@ -420,7 +420,7 @@ void AsyncOpenTherm::decodeReceivedEdges() {
         rxTail = rxHead;
         interrupts();
         decoder.reset();
-        if (state == State::AWAITING) {
+        if (state == OTState::AWAITING) {
             rxTransactionError = true;
         }
         DEBUG_ASYNC_OPENTHERM("RX edge queue overflow; decoder reset");
@@ -437,12 +437,12 @@ void AsyncOpenTherm::decodeReceivedEdges() {
         if (result == OTManchesterDecoder::Result::FRAME) {
             receivedBuffer = frame;
             rxFrameAvailable = true;
-            if (state == State::AWAITING && hasMatchingResponseId(frame) &&
+            if (state == OTState::AWAITING && hasMatchingResponseId(frame) &&
                 static_cast<int32_t>(edge.timestamp - txFinishedAt) >= 0 &&
                 static_cast<int32_t>(deadline - edge.timestamp) >= 0) {
                 rxBuffer = frame;
                 responseMessageType =
-                    static_cast<MessageType>((frame >> 28U) & 0x07U);
+                    static_cast<OTMessageType>((frame >> 28U) & 0x07U);
                 responseReady = true;
             }
         } else if (result == OTManchesterDecoder::Result::INVALID_FRAME) {

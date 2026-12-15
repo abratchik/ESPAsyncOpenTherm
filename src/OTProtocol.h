@@ -135,8 +135,8 @@ enum OTEntryType : byte {
     // HB : Month (1=January, 2=February, etc ...)
     // LB : Day of Month 
     DATE,
-    // Special case. See comments for RFsensorStatusInformation and 
-    // RemoteOverrideOperatingModeHeatingDHW below
+    // Special case. See RFsensorStatusInformation and 
+    // RemoteOverrideOperatingModeHeatingDHW 
     SPECIAL_SPECIAL  
 };
 
@@ -144,6 +144,18 @@ enum OTReadWrite : byte {
     RO=0b01, // read 
     WO=0b10, // write 
     RW=0b11  // read & write
+};
+
+enum class OTMessageType : uint8_t {
+    READ_DATA = 0,
+    WRITE_DATA = 1,
+    INVALID_DATA = 2,
+    RESERVED = 3,
+    READ_ACK = 4,
+    WRITE_ACK = 5,
+    DATA_INVALID = 6,
+    UNKNOWN_DATA_ID = 7,
+    NO_RESPONSE = 0xFF
 };
 
 enum OTEntryGroup : byte {

@@ -25,24 +25,13 @@
 #define IRAM_ATTR
 #endif
 
+enum class OTState : uint8_t { IDLE, SENDING, AWAITING, DONE, TIMEOUT, ERROR };
+
+typedef void (*OTResponseCallback)(OpenThermMessageID id, OTMessageType type, OTState status,
+                                    uint16_t data);
+
 class AsyncOpenTherm {
 public:
-    enum class State : uint8_t { IDLE, SENDING, AWAITING, DONE, TIMEOUT, ERROR };
-
-    enum class MessageType : uint8_t {
-        READ_DATA = 0,
-        WRITE_DATA = 1,
-        INVALID_DATA = 2,
-        RESERVED = 3,
-        READ_ACK = 4,
-        WRITE_ACK = 5,
-        DATA_INVALID = 6,
-        UNKNOWN_DATA_ID = 7,
-        NO_RESPONSE = 0xFF
-    };
-
-    typedef void (*ResponseCallback)(OpenThermMessageID id, MessageType type, State status,
-                                     uint16_t data);
 
     AsyncOpenTherm();
     ~AsyncOpenTherm();
@@ -63,19 +52,19 @@ public:
     bool init(uint8_t rxPin, uint8_t txPin, bool rxInverted = false,
               bool txInverted = false);
     void end();
-    bool send(uint32_t request, ResponseCallback callback = nullptr);
-    bool send(MessageType type, OpenThermMessageID id,
-              uint16_t data, ResponseCallback = nullptr);
+    bool send(uint32_t request, OTResponseCallback callback = nullptr);
+    bool send(OTMessageType type, OpenThermMessageID id,
+              uint16_t data, OTResponseCallback = nullptr);
     void run();
 
-    static const char* stateName(State status);
+    static const char* stateName(OTState status);
     bool isIdle() const;
     bool succeeded() const;
     uint32_t result() const;
     bool timedOut() const;
-    State getState() const;
+    OTState getState() const;
     bool takeTransactionResult(bool& success);
-    static uint32_t makeMessage(MessageType type, OpenThermMessageID id,
+    static uint32_t makeMessage(OTMessageType type, OpenThermMessageID id,
                                 uint16_t data);
     bool readReceivedFrame(uint32_t& frame);
     bool takeRxOverflow();
@@ -98,7 +87,7 @@ private:
         bool level;
     };
 
-    State state = State::IDLE;
+    OTState state = OTState::IDLE;
     volatile uint32_t txBuffer = 0;
     volatile uint32_t rxBuffer = 0;
     volatile uint32_t receivedBuffer = 0;
@@ -109,9 +98,9 @@ private:
     bool transactionSucceeded = false;
     bool transactionTimedOut = false;
     bool transactionResultAvailable = false;
-    MessageType responseMessageType = MessageType::NO_RESPONSE;
+    OTMessageType responseMessageType = OTMessageType::NO_RESPONSE;
     bool rxTransactionError = false;
-    ResponseCallback responseCallback = nullptr;
+    OTResponseCallback responseCallback = nullptr;
     bool txInverted = false;
     uint32_t deadline = 0;
     volatile uint32_t txFinishedAt = 0;
@@ -121,8 +110,8 @@ private:
     bool initialized = false;
     volatile uint8_t rxHead = 0;
     volatile uint8_t rxTail = 0;
-    volatile bool rxOverflow = false;
-    volatile bool rxOverflowDetected = false;
+    volatile bool rxOverflow = false;         // internal overflow flag
+    volatile bool rxOverflowDetected = false; // sticky overflow flag for reporting
     uint32_t invalidFrames = 0;
     RxEdge rxEdges[RX_QUEUE_SIZE];
     OTManchesterDecoder decoder;
@@ -135,8 +124,8 @@ private:
     static bool hasEvenParity(uint32_t value);
     static bool isMasterRequest(uint32_t message);
     bool hasMatchingResponseId(uint32_t response) const;
-    bool isSuccessfulResponse(MessageType responseType) const;
-    void finishTransaction(State status, uint32_t response, bool hasResponse);
+    bool isSuccessfulResponse(OTMessageType responseType) const;
+    void finishTransaction(OTState status, uint32_t response, bool hasResponse);
     static bool IRAM_ATTR halfBitLevel(const AsyncOpenTherm* instance,
                                        uint8_t halfIndex);
     void IRAM_ATTR writeTxLevel(bool logicalLevel);

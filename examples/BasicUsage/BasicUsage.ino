@@ -6,25 +6,25 @@ constexpr uint8_t OT_TX_PIN = 4;
 AsyncOpenTherm openTherm;
 
 void onOpenThermResponse(OpenThermMessageID id,
-                         AsyncOpenTherm::MessageType type,
-                         AsyncOpenTherm::State status,
+                         OTMessageType type,
+                         OTState status,
                          uint16_t data) {
   Serial.print("Transaction status: ");
   switch (status) {
-    case AsyncOpenTherm::State::DONE:
+    case OTState::DONE:
       Serial.println("DONE");
       break;
-    case AsyncOpenTherm::State::TIMEOUT:
+    case OTState::TIMEOUT:
       Serial.println("TIMEOUT");
       break;
-    case AsyncOpenTherm::State::ERROR:
+    case OTState::ERROR:
       Serial.println("ERROR");
       break;
     default:
       break;
   }
 
-  if (type != AsyncOpenTherm::MessageType::NO_RESPONSE) {
+  if (type != OTMessageType::NO_RESPONSE) {
     Serial.print("Response ID: ");
     Serial.print(static_cast<uint8_t>(id));
     Serial.print(", type: ");
@@ -45,7 +45,7 @@ void setup() {
   }
 
   const uint32_t request = AsyncOpenTherm::makeMessage(
-      AsyncOpenTherm::MessageType::READ_DATA, OpenThermMessageID::Status, 0);
+      OTMessageType::READ_DATA, OpenThermMessageID::Status, 0);
   if (!openTherm.send(request, onOpenThermResponse)) {
     Serial.println("Failed to send the OpenTherm request.");
   }
