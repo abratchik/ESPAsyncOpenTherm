@@ -1,3 +1,13 @@
+/**
+ * This sketch illustrates the basic usage of the ESPAsyncOpenTherm library. 
+ * The OT Status command (ID=0) is triggered when user is pushing a button, which
+ * connects the REQUEST_BUTTON_PIN to the ground. The request and the results are printed 
+ * to the Serial output. 
+ * 
+ * The IN and OUT pins for OT TX/RX lines are configured in OT_RX_PIN and OT_TX_PIN constants.
+ * Depending on your setup you may have to update the OT_RX_INVERTED/OT_TX_INVERTED parameters.
+ */
+
 #include <Arduino.h>
 #include <ESPAsyncOpenTherm.h>
 
