@@ -13,7 +13,8 @@ such as boilers without blocking the main loop.
 - A GPIO change interrupt timestamps RX edges into a fixed-size queue.
 - `run()` decodes queued edges outside interrupt context and validates frame
   parity.
-- Hardware timer 1 schedules TX Manchester half-bit transitions at 500 µs.
+- ESP8266 hardware timer 1 schedules TX Manchester half-bit transitions at
+  500 µs in auto-reload mode, avoiding per-interrupt timer rearm drift.
 - Master requests are built with even parity; responses must match the request
   data ID and expected response type.
 - `readReceivedFrame()` retrieves valid frames and `takeTransactionResult()`
@@ -27,8 +28,11 @@ such as boilers without blocking the main loop.
   `invalidFrameCount()` counter reports frames rejected by parity validation.
 
 The decoder assumes 1 ms OpenTherm bits (500 µs half-bits), MSB-first framing,
-and even parity. `init(rxPin, txPin, rxInverted, txInverted)` allows signal
-polarity to be configured independently.
+and even parity. TX Manchester encoding sends logical `1` as LOW→HIGH and
+logical `0` as HIGH→LOW, with HIGH as the idle level. `init(rxPin, txPin,
+rxInverted, txInverted)` allows signal polarity to be configured independently.
+These options describe polarity at the ESP GPIO pins; an interface adapter may
+invert the signal, so select them for the adapter's logic-level input/output.
 `readReceivedFrame(frame)` returns each decoded frame once; if multiple valid
 frames arrive before the application reads them, the most recent frame is
 returned.

@@ -100,6 +100,9 @@ bool AsyncOpenTherm::send(uint32_t request, OTResponseCallback callback) {
         return false;
     }
 
+    DEBUG_ASYNC_OPENTHERM("sending request 0x%08lx",
+                        static_cast<unsigned long>(request));
+
     noInterrupts();
     txBuffer = request;
     responseReady = false;
@@ -122,13 +125,12 @@ bool AsyncOpenTherm::send(uint32_t request, OTResponseCallback callback) {
     decoder.reset();
     state = OTState::SENDING;
     interrupts();
-
-    DEBUG_ASYNC_OPENTHERM("sending request 0x%08lx",
-                          static_cast<unsigned long>(request));
+    
     writeTxLevel(halfBitLevel(this, 0));
+    
 #if defined(ESP8266)
     timer1_attachInterrupt(transmitISR);
-    timer1_enable(TIM_DIV16, TIM_EDGE, TIM_SINGLE);
+    timer1_enable(TIM_DIV16, TIM_EDGE, TIM_LOOP);
     timer1_write(HALF_BIT_TICKS);
 #elif defined(ESP32)
     txTicker.attach_us(500, transmitTickerCallback);
@@ -333,10 +335,9 @@ bool IRAM_ATTR AsyncOpenTherm::halfBitLevel(const AsyncOpenTherm* instance,
         bit = ((instance->txBuffer >>
                 (TX_BIT_COUNT - 2U - bitIndex)) & 1U) != 0U;
     }
-    if ((halfIndex & 1U) != 0U) {
-        bit = !bit;
-    }
-    return bit;
+
+    const bool firstHalf = (halfIndex & 1U) == 0U;
+    return bit != firstHalf;
 }
 
 void IRAM_ATTR AsyncOpenTherm::writeTxLevel(bool logicalLevel) {
@@ -378,10 +379,7 @@ void IRAM_ATTR AsyncOpenTherm::transmitISR() {
     if (!advanceTransmit(instance)) {
         timer1_disable();
         timer1_detachInterrupt();
-        return;
     }
-
-    timer1_write(HALF_BIT_TICKS);
 }
 #elif defined(ESP32)
 void AsyncOpenTherm::transmitTickerCallback() {
