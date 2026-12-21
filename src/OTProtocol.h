@@ -170,16 +170,14 @@ enum OTAppGroup : byte {
 
 // OpenTherm functional groups
 enum OTFuncGroup : byte {
-    // maps to only one ID - OpenThermMessageID:: Status (0). 
-    // Assumed supported by default. Requires frequent polling (every sec), highest priority
+    // Maps only to OpenThermMessageID::Status (0).
+    // Assumed supported by default. Requires frequent polling, low priority
     OTF_STATUS, 
-    // RO/RW parameters defining configuration of the slave device. RW or WO parameters are also 
-    // commands to the slave (boiler)
-    // RO/RW parameters should be included in discovery. 
-    // Doesn't require polling, high priority.    
+    // Configuration parameters are included in discovery. WO/RW commands have
+    // highest priority; RO configuration reads have medium priority.
     OTF_CONFIG,   
     // Parameters representing some numeric parameter or a boolean indicator of a physical state.
-    // Included in discovery, requires polling, medium priority. 
+    // Included in discovery, requires polling, high priority. 
     OTF_SENSORS,    
     // Miscellaneous RO/RW information parameters like verison, product type, master/slave ID,
     // brand name etc. 

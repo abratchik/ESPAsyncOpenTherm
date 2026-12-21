@@ -45,20 +45,45 @@ class OTApplication {
     private:
 
         static const uint32_t HEARTBEAT_INTERVAL_MS = 5000;
+        static const uint32_t COMMAND_IDLE_GAP_MS = 100;
+        static const uint8_t COMMAND_QUEUE_CAPACITY = 16;
+
+        struct QueuedCommand {
+            OpenThermMessageID id;
+            bool isWrite;
+            uint16_t payload;
+            uint8_t priority;
+            OTDoneCallback callback;
+            uint8_t retriesRemaining;
+            bool heartbeat;
+        };
 
         bool _connected = false;
-        bool _heartbeatInFlight = false;
+        bool _heartbeatQueued = false;
+        bool _commandInFlight = false;
         uint32_t _lastHeartbeatAt = 0;
+        uint32_t _lastTransactionCompletedAt = 0;
+        uint8_t _queuedCommandCount = 0;
         uint8_t _slaveStatus = 0;
         uint8_t _masterStatus = 0;
+        QueuedCommand _commandQueue[COMMAND_QUEUE_CAPACITY];
 
         AsyncOpenTherm _ot;
 
         static OTApplication* _activeApplication;
-        static void onHeartbeatResponse(OpenThermMessageID id,
-                                        OTMessageType type,
-                                        AsyncOpenTherm::OTState status,
-                                        uint16_t data);
+        bool enqueueCommand(OpenThermMessageID id, bool isWrite,
+                            uint16_t payload, OTDoneCallback callback,
+                            uint8_t retries, bool heartbeat);
+        void dispatchNextCommand(uint32_t now);
+        void handleCommandResponse(OpenThermMessageID id, OTMessageType type,
+                                   AsyncOpenTherm::OTState status,
+                                   uint16_t data);
+        void completeFrontCommand(OpenThermMessageID id, OTMessageType type,
+                                  AsyncOpenTherm::OTState status, uint16_t data);
+        static uint8_t getPriority(OTFuncGroup group, OTReadWrite access);
+        static void onCommandResponse(OpenThermMessageID id, OTMessageType type,
+                                       AsyncOpenTherm::OTState status,
+                                       uint16_t data);
 
 };
 
