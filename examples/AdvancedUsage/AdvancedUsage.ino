@@ -5,6 +5,7 @@
 
 #include <Arduino.h>
 #include <OTApplication.h>
+#include <OTDiscovery.h>
 
 constexpr uint8_t OT_RX_PIN = 5;
 constexpr uint8_t OT_TX_PIN = 4;
@@ -14,6 +15,8 @@ constexpr bool OT_RX_INVERTED = true;
 constexpr bool OT_TX_INVERTED = true;
 
 OTApplication otApp;
+OTDiscovery otDisco;
+
 constexpr uint32_t STATUS_CHECK_INTERVAL_MS = 1000;
 
 uint32_t lastStatusCheckAt = 0;
@@ -25,6 +28,9 @@ void setup() {
     Serial.begin(9600);
 
     otApp.begin(OT_RX_PIN, OT_TX_PIN, OT_RX_INVERTED, OT_TX_INVERTED);
+
+    // start discovery
+    otDisco.begin(&otApp);
 }
 
 void loop() {

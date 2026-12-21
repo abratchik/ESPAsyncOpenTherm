@@ -15,6 +15,7 @@ bool OTApplication::begin(uint8_t rxPin, uint8_t txPin, bool rxInverted, bool tx
     _queuedCommandCount = 0;
     _lastHeartbeatAt = millis() - HEARTBEAT_INTERVAL_MS;
     _lastTransactionCompletedAt = millis() - COMMAND_IDLE_GAP_MS;
+
     return true;
 }
 
@@ -39,7 +40,7 @@ void OTApplication::run() {
     if (_ot.isStarted() && !_heartbeatQueued &&
         static_cast<uint32_t>(now - _lastHeartbeatAt) >= HEARTBEAT_INTERVAL_MS) {
         const uint16_t payload = static_cast<uint16_t>(_masterStatus) << 8U;
-        if (enqueueCommand(OpenThermMessageID::Status, false, payload,
+        if (enqueueCommand(OpenThermMessageID::Status, payload,
                            nullptr, 0, true)) {
             _lastHeartbeatAt = now;
         }
@@ -48,7 +49,7 @@ void OTApplication::run() {
     dispatchNextCommand(now);
 }
 
-bool OTApplication::enqueueCommand(OpenThermMessageID id, bool isWrite,
+bool OTApplication::enqueueCommand(OpenThermMessageID id,
                                    uint16_t payload, OTDoneCallback callback,
                                    uint8_t retries, bool heartbeat) {
     if (_queuedCommandCount >= COMMAND_QUEUE_CAPACITY) {
@@ -57,16 +58,17 @@ bool OTApplication::enqueueCommand(OpenThermMessageID id, bool isWrite,
 
     OTMessage message;
     bool found = false;
+    bool isWrite = false;
     const size_t messageCount = sizeof(OT_MESSAGES) / sizeof(OT_MESSAGES[0]);
     for (size_t i = 0; i < messageCount; ++i) {
         memcpy_P(&message, &OT_MESSAGES[i], sizeof(message));
         if (message.id == id) {
             found = true;
+            isWrite = message.access & 2;
             break;
         }
     }
-    if (!found || (isWrite && message.access == RO) ||
-        (!isWrite && message.access == WO)) {
+    if (!found ) {
         return false;
     }
 
@@ -199,10 +201,10 @@ void OTApplication::onCommandResponse(OpenThermMessageID id,
     application->handleCommandResponse(id, type, status, data);
 }
 
-bool OTApplication::submit(OpenThermMessageID id, bool isWrite, uint16_t payload,
+bool OTApplication::submit(OpenThermMessageID id, uint16_t payload,
                            OTDoneCallback cb, uint8_t retries) {
     if (!_ot.isStarted()) {
         return false;
     }
-    return enqueueCommand(id, isWrite, payload, cb, retries, false);
+    return enqueueCommand(id, payload, cb, retries, false);
 }
