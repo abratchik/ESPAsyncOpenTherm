@@ -12,7 +12,7 @@ AsyncOpenTherm::~AsyncOpenTherm() {
 }
 
 bool AsyncOpenTherm::init(uint8_t rxPin) {
-    return init(rxPin, NOT_CONNECTED, false, false);
+    return init(rxPin, OT_NOT_CONNECTED, false, false);
 }
 
 bool AsyncOpenTherm::init(uint8_t rxPin, uint8_t txPin, bool rxInverted,
@@ -22,7 +22,7 @@ bool AsyncOpenTherm::init(uint8_t rxPin, uint8_t txPin, bool rxInverted,
         return false;
     }
     if (rxPin > 15U ||
-        (txPin != NOT_CONNECTED && (txPin > 15U || txPin == rxPin))) {
+        (txPin != OT_NOT_CONNECTED && (txPin > 15U || txPin == rxPin))) {
         DEBUG_ASYNC_OPENTHERM("init rejected: invalid RX/TX pins (%u, %u)",
                               rxPin, txPin);
         return false;
@@ -33,7 +33,7 @@ bool AsyncOpenTherm::init(uint8_t rxPin, uint8_t txPin, bool rxInverted,
     this->txInverted = txInverted;
     decoder.setInverted(rxInverted);
     pinMode(rxPin, INPUT);
-    if (txPin != NOT_CONNECTED) {
+    if (txPin != OT_NOT_CONNECTED) {
         pinMode(txPin, OUTPUT);
         writeTxLevel(true);
     }
@@ -41,7 +41,7 @@ bool AsyncOpenTherm::init(uint8_t rxPin, uint8_t txPin, bool rxInverted,
     activeInstance() = this;
     initialized = true;
     attachInterrupt(digitalPinToInterrupt(rxPin), receiveISR, CHANGE);
-    if (txPin == NOT_CONNECTED) {
+    if (txPin == OT_NOT_CONNECTED) {
         DEBUG_ASYNC_OPENTHERM("initialized RX pin %u (receive-only)", rxPin);
     } else {
         DEBUG_ASYNC_OPENTHERM("initialized RX pin %u, TX pin %u", rxPin, txPin);
@@ -64,7 +64,7 @@ void AsyncOpenTherm::end() {
 #endif
         txTimerActive = false;
     }
-    if (txPin != NOT_CONNECTED) {
+    if (txPin != OT_NOT_CONNECTED) {
         writeTxLevel(true);
     }
     if (activeInstance() == this) {
@@ -90,11 +90,11 @@ bool AsyncOpenTherm::send(OTMessageType type, OpenThermMessageID id,
 }
 
 bool AsyncOpenTherm::send(uint32_t request, OTResponseCallback callback) {
-    if (!initialized || txPin == NOT_CONNECTED || state != OTState::IDLE ||
+    if (!initialized || txPin == OT_NOT_CONNECTED || state != OTState::IDLE ||
         !hasEvenParity(request) || !isMasterRequest(request)) {
         DEBUG_ASYNC_OPENTHERM(
             "send rejected: initialized=%u TX=%u state=%u parity=%u requestType=%u",
-            initialized, txPin != NOT_CONNECTED, static_cast<unsigned>(state),
+            initialized, txPin != OT_NOT_CONNECTED, static_cast<unsigned>(state),
             hasEvenParity(request),
             static_cast<unsigned>((request >> 28U) & 0x07U));
         return false;
@@ -204,7 +204,7 @@ bool AsyncOpenTherm::timedOut() const {
     return transactionTimedOut;
 }
 
-OTState AsyncOpenTherm::getState() const {
+AsyncOpenTherm::OTState AsyncOpenTherm::getState() const {
     return state;
 }
 

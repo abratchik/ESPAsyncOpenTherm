@@ -25,13 +25,15 @@
 #define IRAM_ATTR
 #endif
 
-enum class OTState : uint8_t { IDLE, SENDING, AWAITING, DONE, TIMEOUT, ERROR };
-
-typedef void (*OTResponseCallback)(OpenThermMessageID id, OTMessageType type, OTState status,
-                                    uint16_t data);
+static const uint8_t OT_NOT_CONNECTED = 0xFF;
 
 class AsyncOpenTherm {
 public:
+
+    enum class OTState : uint8_t { IDLE, SENDING, AWAITING, DONE, TIMEOUT, ERROR };
+
+    typedef void (*OTResponseCallback)(OpenThermMessageID id, OTMessageType type, OTState status,
+                                        uint16_t data);
 
     AsyncOpenTherm();
     ~AsyncOpenTherm();
@@ -46,7 +48,7 @@ public:
     template <typename T>
     typename std::enable_if<std::is_same<T, bool>::value, bool>::type
     init(uint8_t rxPin, T inverted) {
-        return init(rxPin, NOT_CONNECTED, inverted, false);
+        return init(rxPin, OT_NOT_CONNECTED, inverted, false);
     }
 
     bool init(uint8_t rxPin, uint8_t txPin, bool rxInverted = false,
@@ -72,7 +74,6 @@ public:
     bool isStarted() const;
 
 private:
-    static const uint8_t NOT_CONNECTED = 0xFF;
     static const uint8_t RX_QUEUE_SIZE = 128;
     static const uint8_t RX_QUEUE_MASK = RX_QUEUE_SIZE - 1;
     static const uint8_t TX_BIT_COUNT = 34;
@@ -105,7 +106,7 @@ private:
     uint32_t deadline = 0;
     volatile uint32_t txFinishedAt = 0;
     uint8_t rxPin = 0;
-    uint8_t txPin = NOT_CONNECTED;
+    uint8_t txPin = OT_NOT_CONNECTED;
     volatile uint8_t txHalfIndex = 0;
     bool initialized = false;
     volatile uint8_t rxHead = 0;

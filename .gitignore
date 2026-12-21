@@ -5,5 +5,6 @@
 .vscode/ipch
 
 waveforms/
+misc/
 
 .DS_Store

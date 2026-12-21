@@ -28,17 +28,17 @@ uint32_t buttonStateChangedAt = 0;
 
 void onOpenThermResponse(OpenThermMessageID id,
                          OTMessageType type,
-                         OTState status,
+                         AsyncOpenTherm::OTState status,
                          uint16_t data) {
   Serial.print("Transaction status: ");
   switch (status) {
-    case OTState::DONE:
+    case AsyncOpenTherm::OTState::DONE:
       Serial.println("DONE");
       break;
-    case OTState::TIMEOUT:
+    case AsyncOpenTherm::OTState::TIMEOUT:
       Serial.println("TIMEOUT");
       break;
-    case OTState::ERROR:
+    case AsyncOpenTherm::OTState::ERROR:
       Serial.println("ERROR");
       break;
     default:

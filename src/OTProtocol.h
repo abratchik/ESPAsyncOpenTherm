@@ -158,7 +158,153 @@ enum class OTMessageType : uint8_t {
     NO_RESPONSE = 0xFF
 };
 
+// OpenTherm application groups
+enum OTAppGroup : byte {
+    OTAPP_GENERAL,
+    OTAPP_HEAT,
+    OTAPP_DWH,
+    OTAPP_COOL,
+    OTAPP_SOLAR,
+    OTAPP_VENT
+};
+
+// OpenTherm functional groups
+enum OTFuncGroup : byte {
+    // maps to only one ID - OpenThermMessageID:: Status (0). 
+    // Assumed supported by default. Requires frequent polling (every sec), highest priority
+    OTF_STATUS, 
+    // RO/RW parameters defining configuration of the slave device. RW or WO parameters are also 
+    // commands to the slave (boiler)
+    // RO/RW parameters should be included in discovery. 
+    // Doesn't require polling, high priority.    
+    OTF_CONFIG,   
+    // Parameters representing some numeric parameter or a boolean indicator of a physical state.
+    // Included in discovery, requires polling, medium priority. 
+    OTF_SENSORS,    
+    // Miscellaneous RO/RW information parameters like verison, product type, master/slave ID,
+    // brand name etc. 
+    // Included in discovery. Doesnt require polling but can  be requested by user. Low priority
+    OTF_INFO,
+    // Statistical RO parameters like various event counters, accumulated operating hours etc
+    // Included in discovery. Doesnt require polling but can  be requested by user. Low priority
+    OTF_STATS,
+    // Diagnostic indicators and parameters reporting various fault information (diagnostic codes,
+    // fault time etc).
+    // Included in discovery. Requires regular polling, high prority.
+    OTF_DIAG
+};
 
 
+struct OTMessage {
+    OpenThermMessageID id;
+    OTEntryType type;
+    OTReadWrite access;
+    OTAppGroup appgrp;
+    OTFuncGroup funcgrp;
+};
+
+const OTMessage OT_MESSAGES[] PROGMEM = {
+    { OpenThermMessageID::Status, FLAG8_8, RO, OTAPP_GENERAL, OTF_STATUS },
+    { OpenThermMessageID::TSet, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::MConfigMMemberIDcode, FLAG8_U8, WO, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::SConfigSMemberIDcode, FLAG8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::RemoteRequest, U8_U8, WO, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::ASFflags, FLAG8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
+    { OpenThermMessageID::RBPflags, FLAG8_8, RO, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::CoolingControl, FLOAT8_8, WO, OTAPP_COOL, OTF_CONFIG },
+    { OpenThermMessageID::TsetCH2, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::TrOverride, FLOAT8_8, RO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::TSP, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::TSPindexTSPvalue, U8_U8, RW, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::FHBsize, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::FHBindexFHBvalue, U8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
+    { OpenThermMessageID::MaxRelModLevelSetting, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::MaxCapacityMinModLevel, U8_U8, RO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::TrSet, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::RelModLevel, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::CHPressure, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::DHWFlowRate, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
+    { OpenThermMessageID::DayTime, DAYTIME, RW, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::Date, DATE, RW, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::Year, U16, RW, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::TrSetCH2, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::Tr, FLOAT8_8, WO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::Tboiler, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::Tdhw, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
+    { OpenThermMessageID::Toutside, FLOAT8_8, RW, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::Tret, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::Tstorage, FLOAT8_8, RO, OTAPP_SOLAR, OTF_SENSORS },
+    { OpenThermMessageID::Tcollector, FLOAT8_8, RO, OTAPP_SOLAR, OTF_SENSORS },
+    { OpenThermMessageID::TflowCH2, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::Tdhw2, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
+    { OpenThermMessageID::Texhaust, S16, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::TboilerHeatExchanger, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::BoilerFanSpeedSetpointAndActual, U8_U8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::FlameCurrent, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::TrCH2, FLOAT8_8, WO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::RelativeHumidity, FLOAT8_8, RW, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::TrOverride2, FLOAT8_8, RO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::TdhwSetUBTdhwSetLB, S8_S8, RO, OTAPP_DWH, OTF_CONFIG },
+    { OpenThermMessageID::MaxTSetUBMaxTSetLB, S8_S8, RO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::TdhwSet, FLOAT8_8, RW, OTAPP_DWH, OTF_CONFIG },
+    { OpenThermMessageID::MaxTSet, FLOAT8_8, RW, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::StatusVentilationHeatRecovery, FLAG8_8, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::Vset, U8_U8, WO, OTAPP_VENT, OTF_CONFIG },
+    { OpenThermMessageID::ASFflagsOEMfaultCodeVentilationHeatRecovery, FLAG8_U8, RO, OTAPP_VENT, OTF_DIAG },
+    { OpenThermMessageID::OEMDiagnosticCodeVentilationHeatRecovery, U16, RO, OTAPP_VENT, OTF_DIAG },
+    { OpenThermMessageID::SConfigSMemberIDCodeVentilationHeatRecovery, FLAG8_U8, RO, OTAPP_VENT, OTF_CONFIG },
+    { OpenThermMessageID::OpenThermVersionVentilationHeatRecovery, FLOAT8_8, RO, OTAPP_VENT, OTF_INFO },
+    { OpenThermMessageID::VentilationHeatRecoveryVersion, U8_U8, RO, OTAPP_VENT, OTF_INFO },
+    { OpenThermMessageID::RelVentLevel, U8_U8, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::RHexhaust, U8_U8, RW, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::CO2exhaust, U16, RW, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::Tsi, FLOAT8_8, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::Tso, FLOAT8_8, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::Tei, FLOAT8_8, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::Teo, FLOAT8_8, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::RPMexhaust, U16, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::RPMsupply, U16, RO, OTAPP_VENT, OTF_SENSORS },
+    { OpenThermMessageID::RBPflagsVentilationHeatRecovery, FLAG8_8, RO, OTAPP_VENT, OTF_CONFIG },
+    { OpenThermMessageID::NominalVentilationValue, U8_U8, RW, OTAPP_VENT, OTF_CONFIG },
+    { OpenThermMessageID::TSPventilationHeatRecovery, U8_U8, RO, OTAPP_VENT, OTF_INFO },
+    { OpenThermMessageID::TSPindexTSPvalueVentilationHeatRecovery, U8_U8, RW, OTAPP_VENT, OTF_INFO },
+    { OpenThermMessageID::FHBsizeVentilationHeatRecovery, U8_U8, RO, OTAPP_VENT, OTF_INFO },
+    { OpenThermMessageID::FHBindexFHBvalueVentilationHeatRecovery, U8_U8, RW, OTAPP_VENT, OTF_DIAG },
+    { OpenThermMessageID::Brand, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::BrandVersion, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::BrandSerialNumber, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::CoolingOperationHours, U16, RW, OTAPP_COOL, OTF_STATS },
+    { OpenThermMessageID::PowerCycles, U16, RW, OTAPP_GENERAL, OTF_STATS },
+    { OpenThermMessageID::RFsensorStatusInformation, SPECIAL_SPECIAL, WO, OTAPP_HEAT, OTF_INFO },
+    { OpenThermMessageID::RemoteOverrideOperatingModeHeatingDHW, SPECIAL_SPECIAL, RW, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::RemoteOverrideFunction, FLAG8_U8, RW, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::StatusSolarStorage, FLAG8_8, RO, OTAPP_SOLAR, OTF_SENSORS },
+    { OpenThermMessageID::ASFflagsOEMfaultCodeSolarStorage, FLAG8_U8, RO, OTAPP_SOLAR, OTF_DIAG },
+    { OpenThermMessageID::SConfigSMemberIDcodeSolarStorage, FLAG8_U8, RO, OTAPP_SOLAR, OTF_CONFIG },
+    { OpenThermMessageID::SolarStorageVersion, U8_U8, RO, OTAPP_SOLAR, OTF_INFO },
+    { OpenThermMessageID::TSPSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_INFO },
+    { OpenThermMessageID::TSPindexTSPvalueSolarStorage, U8_U8, RW, OTAPP_SOLAR, OTF_INFO },
+    { OpenThermMessageID::FHBsizeSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_INFO },
+    { OpenThermMessageID::FHBindexFHBvalueSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_DIAG },
+    { OpenThermMessageID::ElectricityProducerStarts, U16, RW, OTAPP_SOLAR, OTF_STATS },
+    { OpenThermMessageID::ElectricityProducerHours, U16, RW, OTAPP_SOLAR, OTF_STATS },
+    { OpenThermMessageID::ElectricityProduction, U16, RO, OTAPP_SOLAR, OTF_SENSORS },
+    { OpenThermMessageID::CumulativElectricityProduction, U16, RW, OTAPP_SOLAR, OTF_STATS },
+    { OpenThermMessageID::UnsuccessfulBurnerStarts, U16, RW, OTAPP_HEAT, OTF_STATS },
+    { OpenThermMessageID::FlameSignalTooLowNumber, U16, RW, OTAPP_HEAT, OTF_STATS },
+    { OpenThermMessageID::OEMDiagnosticCode, U16, RO, OTAPP_GENERAL, OTF_DIAG },
+    { OpenThermMessageID::SuccessfulBurnerStarts, U16, RW, OTAPP_HEAT, OTF_STATS },
+    { OpenThermMessageID::CHPumpStarts, U16, RW, OTAPP_HEAT, OTF_STATS },
+    { OpenThermMessageID::DHWPumpValveStarts, U16, RW, OTAPP_DWH, OTF_STATS },
+    { OpenThermMessageID::DHWBurnerStarts, U16, RW, OTAPP_DWH, OTF_STATS },
+    { OpenThermMessageID::BurnerOperationHours, U16, RW, OTAPP_HEAT, OTF_STATS },
+    { OpenThermMessageID::CHPumpOperationHours, U16, RW, OTAPP_HEAT, OTF_STATS },
+    { OpenThermMessageID::DHWPumpValveOperationHours, U16, RW, OTAPP_DWH, OTF_STATS },
+    { OpenThermMessageID::DHWBurnerOperationHours, U16, RW, OTAPP_DWH, OTF_STATS },
+    { OpenThermMessageID::OpenThermVersionMaster, FLOAT8_8, WO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::OpenThermVersionSlave, FLOAT8_8, RO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::MasterVersion, U8_U8, WO, OTAPP_GENERAL, OTF_INFO },
+    { OpenThermMessageID::SlaveVersion, U8_U8, RO, OTAPP_GENERAL, OTF_INFO }
+};
 
 #endif
