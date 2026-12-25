@@ -20,8 +20,9 @@ using OTDoneCallback = std::function<void(bool success, OpenThermMessageID id,
 class OTApplication {
     public:
 
-        bool begin(uint8_t rxPin, uint8_t txPin = OT_NOT_CONNECTED, 
-                  bool rxInverted = false, bool txInverted = false);
+        bool begin(uint8_t rxPin, uint8_t txPin = OT_NOT_CONNECTED,
+                   bool rxInverted = false, bool txInverted = false,
+                   OTDoneCallback responseCallback = nullptr);
 
         // need to be called when AsyncOpenTherm is to be reconfigured, or the boiler probing needs to be repeated
         void end();
@@ -72,6 +73,7 @@ class OTApplication {
         uint8_t _queuedCommandCount = 0;
         uint8_t _slaveStatus = 0;
         uint8_t _masterStatus = 0;
+        OTDoneCallback _responseCallback;
         QueuedCommand _commandQueue[COMMAND_QUEUE_CAPACITY];
 
         AsyncOpenTherm _ot;

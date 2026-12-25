@@ -31,6 +31,9 @@ class OTDiscovery {
 
         void end();
 
+        // Call regularly from loop() to start config discovery after group probes.
+        void run();
+
         /* getters and setters */
 
         void setAppGroupStatus(OTAppGroup grp, OTIDSupportStatus status) {
@@ -78,7 +81,8 @@ class OTDiscovery {
 
         uint16_t _configParamValues[CONFIG_PARAM_COUNT];
         uint8_t _configParamValid[(CONFIG_PARAM_COUNT + 7) / 8];
-        uint8_t _configScanIndex;
+        uint8_t _pendingGroupProbes;
+        bool _configDiscoveryStarted;
 
         void reset() {
             _appGroupState = 0;
@@ -87,13 +91,18 @@ class OTDiscovery {
             _productTypeSlave = 0;
             _productVerSlave = 0;
             memset(_configParamValid, 0, sizeof(_configParamValid));
-            _configScanIndex = 0;
+            _pendingGroupProbes = 0;
+            _configDiscoveryStarted = false;
             app = nullptr;
         };
 
-        uint8_t getConfigParamIndex(OpenThermMessageID id) const;
+        uint8_t getConfigParamIndex(OpenThermMessageID id,
+                                    OTMessage* message = nullptr) const;
         void storeConfigParam(OpenThermMessageID id, uint16_t value,
                               OTEntryType type);
+        void storeConfigParam(uint8_t index, OpenThermMessageID id,
+                              uint16_t value, OTEntryType type);
+        void completeGroupProbe(uint8_t probe);
         void discoverNextConfigParam();
 
         int8_t appGroup2Shift(OTAppGroup grp) const {

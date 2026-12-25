@@ -33,7 +33,7 @@ void OTDiscovery::begin(OTApplication* app) {
         }
     });
 
-    app->submit(
+    if (app->submit(
     OpenThermMessageID::SConfigSMemberIDcode,
     0,
     [this](bool ok, OpenThermMessageID id, uint16_t data, AsyncOpenTherm::OTState status) {
@@ -56,35 +56,47 @@ void OTDiscovery::begin(OTApplication* app) {
         else {
             DEBUG_OT_DISCOVERY("SConfigSMemberIDcode(ID=3) is not supported");
         }
-        discoverNextConfigParam();
+        completeGroupProbe(0x01);
     },
-    1);
+    1)) {
+        _pendingGroupProbes |= 0x01;
+    }
 
-    app->submit(OpenThermMessageID::SConfigSMemberIDCodeVentilationHeatRecovery /* ID 74 */, 0,
+    if (app->submit(OpenThermMessageID::SConfigSMemberIDCodeVentilationHeatRecovery /* ID 74 */, 0,
     [this](bool ok, OpenThermMessageID id, uint16_t data, AsyncOpenTherm::OTState status) {
         if (ok) {
             storeConfigParam(id, data, FLAG8_U8);
         }
         setAppGroupStatus(OTAPP_VENT, ok?OTSST_SUPPORTED:OTSST_UNSUPPORTED);
         DEBUG_OT_DISCOVERY("Ventilation control %s", ok?"supported":"not supported");
-        discoverNextConfigParam();
-    });
+        completeGroupProbe(0x02);
+    })) {
+        _pendingGroupProbes |= 0x02;
+    }
 
-    app->submit(OpenThermMessageID::SConfigSMemberIDcodeSolarStorage /* ID 103 */, 0,
+    if (app->submit(OpenThermMessageID::SConfigSMemberIDcodeSolarStorage /* ID 103 */, 0,
     [this](bool ok, OpenThermMessageID id, uint16_t data, AsyncOpenTherm::OTState status) {
         if (ok) {
             storeConfigParam(id, data, FLAG8_U8);
         }
         setAppGroupStatus(OTAPP_SOLAR, ok?OTSST_SUPPORTED:OTSST_UNSUPPORTED);
         DEBUG_OT_DISCOVERY("Solar storage %s", ok?"supported":"not supported");
-        discoverNextConfigParam();
-    });
+        completeGroupProbe(0x04);
+    })) {
+        _pendingGroupProbes |= 0x04;
+    }
 
-    discoverNextConfigParam();
 }
 
 void OTDiscovery::end() {
     reset();
+}
+
+void OTDiscovery::run() {
+    if (!_configDiscoveryStarted && _pendingGroupProbes == 0) {
+        _configDiscoveryStarted = true;
+        discoverNextConfigParam();
+    }
 }
 
 bool OTDiscovery::getConfigParam(OpenThermMessageID id,
@@ -98,49 +110,72 @@ bool OTDiscovery::getConfigParam(OpenThermMessageID id,
     return true;
 }
 
+void OTDiscovery::completeGroupProbe(uint8_t probe) {
+    _pendingGroupProbes &= static_cast<uint8_t>(~probe);
+}
+
 bool OTDiscovery::setConfigParam(OpenThermMessageID id, uint16_t value) {
-    if (app == nullptr) {
+    OTMessage message;
+    const uint8_t index = getConfigParamIndex(id, &message);
+    if (app == nullptr || index >= CONFIG_PARAM_COUNT ||
+        (message.access != WO && message.access != RW)) {
         return false;
     }
 
-    OTMessage message;
-    const size_t messageCount = sizeof(OT_MESSAGES) / sizeof(OT_MESSAGES[0]);
-    for (size_t i = 0; i < messageCount; ++i) {
-        memcpy_P(&message, &OT_MESSAGES[i], sizeof(message));
-        if (message.id != id || message.funcgrp != OTF_CONFIG ||
-            (message.access != WO && message.access != RW)) {
-            continue;
-        }
-
-        if (!app->submit(id, value)) {
-            return false;
-        }
-        storeConfigParam(id, value, message.type);
-        return true;
+    if (!app->submit(id, value)) {
+        return false;
     }
-    return false;
+    storeConfigParam(index, id, value, message.type);
+    return true;
 }
 
-uint8_t OTDiscovery::getConfigParamIndex(OpenThermMessageID id) const {
+uint8_t OTDiscovery::getConfigParamIndex(OpenThermMessageID id,
+                                         OTMessage* foundMessage) const {
     OTMessage message;
-    uint8_t index = 0;
     const size_t messageCount = sizeof(OT_MESSAGES) / sizeof(OT_MESSAGES[0]);
-    for (size_t i = 0; i < messageCount; ++i) {
-        memcpy_P(&message, &OT_MESSAGES[i], sizeof(message));
-        if (message.funcgrp != OTF_CONFIG) {
-            continue;
+    const uint8_t rawId = static_cast<uint8_t>(id);
+    size_t low = 0;
+    size_t high = messageCount;
+    while (low < high) {
+        const size_t middle = low + (high - low) / 2;
+        memcpy_P(&message, &OT_MESSAGES[middle], sizeof(message));
+        const uint8_t messageId = static_cast<uint8_t>(message.id);
+        if (messageId < rawId) {
+            low = middle + 1;
+        } else {
+            high = middle;
         }
-        if (message.id == id) {
-            return index;
-        }
-        ++index;
     }
-    return CONFIG_PARAM_COUNT;
+
+    if (low == messageCount) {
+        return CONFIG_PARAM_COUNT;
+    }
+    memcpy_P(&message, &OT_MESSAGES[low], sizeof(message));
+    if (message.id != id || message.funcgrp != OTF_CONFIG) {
+        return CONFIG_PARAM_COUNT;
+    }
+    if (foundMessage != nullptr) {
+        *foundMessage = message;
+    }
+
+    uint8_t configIndex = 0;
+    for (size_t i = 0; i < low; ++i) {
+        memcpy_P(&message, &OT_MESSAGES[i], sizeof(message));
+        if (message.funcgrp == OTF_CONFIG) {
+            ++configIndex;
+        }
+    }
+    return configIndex;
 }
 
 void OTDiscovery::storeConfigParam(OpenThermMessageID id, uint16_t value,
                                    OTEntryType type) {
     const uint8_t index = getConfigParamIndex(id);
+    storeConfigParam(index, id, value, type);
+}
+
+void OTDiscovery::storeConfigParam(uint8_t index, OpenThermMessageID id,
+                                   uint16_t value, OTEntryType type) {
     if (index >= CONFIG_PARAM_COUNT) {
         return;
     }
@@ -181,32 +216,23 @@ void OTDiscovery::discoverNextConfigParam() {
 
     OTMessage message;
     const size_t messageCount = sizeof(OT_MESSAGES) / sizeof(OT_MESSAGES[0]);
-    while (_configScanIndex < messageCount) {
-        const uint8_t tableIndex = _configScanIndex;
+    for (size_t tableIndex = 0; tableIndex < messageCount; ++tableIndex) {
         memcpy_P(&message, &OT_MESSAGES[tableIndex], sizeof(message));
+
         if (!isReadableConfigParam(message)) {
-            ++_configScanIndex;
+            continue;
+        }
+
+        if (getAppGroupStatus(message.appgrp) != OTSST_SUPPORTED ||
+            app->getIDSupport(message.id) != OTSST_PROBE_PENDING) {
             continue;
         }
 
         const uint8_t index = getConfigParamIndex(message.id);
-        if (index >= CONFIG_PARAM_COUNT ||
-            (_configParamValid[index >> 3] & (1u << (index & 7)))) {
-            ++_configScanIndex;
+        if (index >= CONFIG_PARAM_COUNT) {
             continue;
         }
 
-        const OTIDSupportStatus groupStatus = getAppGroupStatus(message.appgrp);
-        if (groupStatus == OTSST_PROBE_PENDING ||
-            groupStatus == OTSST_PROBING) {
-            return;
-        }
-        if (groupStatus == OTSST_UNSUPPORTED) {
-            ++_configScanIndex;
-            continue;
-        }
-
-        ++_configScanIndex;
         const OTEntryType type = message.type;
         if (!app->submitRead(message.id,
                 [this, type](bool ok, OpenThermMessageID responseId, uint16_t data,
@@ -214,10 +240,9 @@ void OTDiscovery::discoverNextConfigParam() {
                     if (ok) {
                         storeConfigParam(responseId, data, type);
                     }
-                    discoverNextConfigParam();
                 })) {
-            continue;
+            DEBUG_OT_DISCOVERY("Failed to queue config parameter ID %u",
+                static_cast<unsigned int>(message.id));
         }
-        return;
     }
 }

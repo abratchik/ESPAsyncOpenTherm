@@ -2,12 +2,14 @@
 
 OTApplication* OTApplication::_activeApplication = nullptr;
 
-bool OTApplication::begin(uint8_t rxPin, uint8_t txPin, bool rxInverted, bool txInverted) {
+bool OTApplication::begin(uint8_t rxPin, uint8_t txPin, bool rxInverted,
+                          bool txInverted, OTDoneCallback responseCallback) {
     if (!_ot.init(rxPin, txPin, rxInverted, txInverted)) {
         return false;
     }
 
     _activeApplication = this;
+    _responseCallback = responseCallback;
     _connected = false;
     _slaveStatus = 0;
     _heartbeatQueued = false;
@@ -29,6 +31,7 @@ void OTApplication::end() {
     }
     _connected = false;
     _slaveStatus = 0;
+    _responseCallback = nullptr;
     _heartbeatQueued = false;
     _commandInFlight = false;
     _queuedCommandCount = 0;
@@ -174,7 +177,11 @@ void OTApplication::completeFrontCommand(OpenThermMessageID id,
     
     bool success = (status == AsyncOpenTherm::OTState::DONE && id == command.id);
 
-    if (command.callback) 
+    if (success && _responseCallback) {
+        _responseCallback(true, id, data, status);
+    }
+
+    if (command.callback)
         command.callback(success, id, data, status);
 
 }

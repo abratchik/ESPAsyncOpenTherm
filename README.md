@@ -21,9 +21,12 @@ application:
    without blocking the main loop.
 2. **`OTApplication`** (`OTApplication.h`) builds on that transport with a
    command queue. It schedules commands by priority, tracks which message IDs
-   the slave supports, and periodically sends a status heartbeat. Call
-   `OTApplication::run()` regularly from `loop()` to process the transport and
-   advance queued commands.
+   the slave supports, and periodically sends a status heartbeat. An optional
+   `OTDoneCallback` passed to `begin()` is called for every successful slave
+   response. Call `OTApplication::run()` regularly from `loop()` to process the
+   transport and advance queued commands. Call `OTDiscovery::run()` regularly
+   as well to start its one-time configuration scan after the application-group
+   probes complete.
 3. **`OTDiscovery`** (`OTDiscovery.h`) is the high-level API. It uses
    `OTApplication` and its queue to probe the slave's functional groups,
    discover readable configuration parameters, and provide access to
@@ -104,18 +107,13 @@ In high-level applications, `OTDiscovery` reads supported application groups'
 readable configuration parameters. For example, after discovery, use
 `getConfigParam(OpenThermMessageID::MaxTSet, value)` to retrieve a cached raw
 payload, or `setConfigParam(OpenThermMessageID::MaxTSet, value)` to submit a
-write to a writable parameter. Both examples define `OT_RX_PIN` and
-`OT_TX_PIN`; adjust them and the signal inversion settings for your interface.
+write to a writable parameter.
 
 Build the example from the repository root with PlatformIO:
 
 ```sh
 pio run
 ```
-
-`platformio.ini` enables library diagnostics with
-`DEBUG_ESP_ASYNC_OPENTHERM` and routes them to `Serial` using `DEBUG_ESP_PORT`.
-Remove those build flags to silence the library diagnostics.
 
 ## Project layout
 
