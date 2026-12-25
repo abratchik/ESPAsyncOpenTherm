@@ -164,8 +164,10 @@ enum OTAppGroup : byte {
     OTAPP_HEAT,
     OTAPP_DWH,
     OTAPP_COOL,
-    OTAPP_SOLAR,
-    OTAPP_VENT
+    OTAPP_CH2,
+    OTAPP_PUMP,
+    OTAPP_VENT,
+    OTAPP_SOLAR
 };
 
 // OpenTherm functional groups
@@ -210,7 +212,7 @@ const OTMessage OT_MESSAGES[] PROGMEM = {
     { OpenThermMessageID::ASFflags, FLAG8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
     { OpenThermMessageID::RBPflags, FLAG8_8, RO, OTAPP_GENERAL, OTF_CONFIG },
     { OpenThermMessageID::CoolingControl, FLOAT8_8, WO, OTAPP_COOL, OTF_CONFIG },
-    { OpenThermMessageID::TsetCH2, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::TsetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONFIG },
     { OpenThermMessageID::TrOverride, FLOAT8_8, RO, OTAPP_HEAT, OTF_CONFIG },
     { OpenThermMessageID::TSP, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
     { OpenThermMessageID::TSPindexTSPvalue, U8_U8, RW, OTAPP_GENERAL, OTF_INFO },
@@ -225,7 +227,7 @@ const OTMessage OT_MESSAGES[] PROGMEM = {
     { OpenThermMessageID::DayTime, DAYTIME, RW, OTAPP_GENERAL, OTF_INFO },
     { OpenThermMessageID::Date, DATE, RW, OTAPP_GENERAL, OTF_INFO },
     { OpenThermMessageID::Year, U16, RW, OTAPP_GENERAL, OTF_INFO },
-    { OpenThermMessageID::TrSetCH2, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+    { OpenThermMessageID::TrSetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONFIG },
     { OpenThermMessageID::Tr, FLOAT8_8, WO, OTAPP_HEAT, OTF_SENSORS },
     { OpenThermMessageID::Tboiler, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
     { OpenThermMessageID::Tdhw, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
@@ -233,13 +235,13 @@ const OTMessage OT_MESSAGES[] PROGMEM = {
     { OpenThermMessageID::Tret, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
     { OpenThermMessageID::Tstorage, FLOAT8_8, RO, OTAPP_SOLAR, OTF_SENSORS },
     { OpenThermMessageID::Tcollector, FLOAT8_8, RO, OTAPP_SOLAR, OTF_SENSORS },
-    { OpenThermMessageID::TflowCH2, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::TflowCH2, FLOAT8_8, RO, OTAPP_CH2, OTF_SENSORS },
     { OpenThermMessageID::Tdhw2, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
     { OpenThermMessageID::Texhaust, S16, RO, OTAPP_HEAT, OTF_SENSORS },
     { OpenThermMessageID::TboilerHeatExchanger, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
     { OpenThermMessageID::BoilerFanSpeedSetpointAndActual, U8_U8, RO, OTAPP_HEAT, OTF_SENSORS },
     { OpenThermMessageID::FlameCurrent, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
-    { OpenThermMessageID::TrCH2, FLOAT8_8, WO, OTAPP_HEAT, OTF_SENSORS },
+    { OpenThermMessageID::TrCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_SENSORS },
     { OpenThermMessageID::RelativeHumidity, FLOAT8_8, RW, OTAPP_HEAT, OTF_SENSORS },
     { OpenThermMessageID::TrOverride2, FLOAT8_8, RO, OTAPP_HEAT, OTF_CONFIG },
     { OpenThermMessageID::TdhwSetUBTdhwSetLB, S8_S8, RO, OTAPP_DWH, OTF_CONFIG },
@@ -304,5 +306,20 @@ const OTMessage OT_MESSAGES[] PROGMEM = {
     { OpenThermMessageID::MasterVersion, U8_U8, WO, OTAPP_GENERAL, OTF_INFO },
     { OpenThermMessageID::SlaveVersion, U8_U8, RO, OTAPP_GENERAL, OTF_INFO }
 };
+
+enum OTIDSupportStatus : uint8_t {
+    // first probe pending
+    OTSST_PROBE_PENDING = 0,   
+    // probe in flight
+    OTSST_PROBING       = 1,   
+     // success (WRITE_ACK/READ_ACK/INVALID_DATA) recevied
+    OTSST_SUPPORTED     = 2,  
+    // UNKNOWN_DATA_ID received or all retries failed with no response 
+    OTSST_UNSUPPORTED   = 3,   
+};
+
+// f8.8 coding used by OpenTherm temperature/version fields
+inline uint16_t toF8_8(float v)  { return (uint16_t)(v * 256.0f); };
+inline float    fromF8_8(uint16_t v) { return (v >> 8) + ((v & 0xFF) / 256.0f); };
 
 #endif

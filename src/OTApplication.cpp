@@ -20,7 +20,8 @@ bool OTApplication::begin(uint8_t rxPin, uint8_t txPin, bool rxInverted, bool tx
 }
 
 void OTApplication::end() {
-    // ...
+    reset();
+
     _ot.end();
 
     if (_activeApplication == this) {
@@ -122,17 +123,23 @@ void OTApplication::handleCommandResponse(OpenThermMessageID id,
     }
 
     QueuedCommand& command = _commandQueue[0];
-    const bool success =
+    bool success =
         status == AsyncOpenTherm::OTState::DONE &&
-        id == command.id &&
-        type == (command.isWrite ? OTMessageType::WRITE_ACK
-                                 : OTMessageType::READ_ACK);
+        id == command.id; 
 
-    if (!success && command.retriesRemaining > 0) {
-        --command.retriesRemaining;
-        _commandInFlight = false;
-        _lastTransactionCompletedAt = millis();
-        return;
+    if (!success) {
+        if(command.retriesRemaining > 0) {
+            --command.retriesRemaining;
+            _commandInFlight = false;
+            _lastTransactionCompletedAt = millis();
+            return;
+        }
+        else {
+            setIDSupport(id, OTIDSupportStatus::OTSST_UNSUPPORTED);
+        }
+    }
+    else {
+        setIDSupport(id, OTIDSupportStatus::OTSST_SUPPORTED);
     }
 
     completeFrontCommand(id, type, status, data);
@@ -160,15 +167,12 @@ void OTApplication::completeFrontCommand(OpenThermMessageID id,
             _slaveStatus = static_cast<uint8_t>(data);
         }
     }
+    
+    bool success = (status == AsyncOpenTherm::OTState::DONE && id == command.id);
 
-    if (command.callback) {
-        const bool success =
-            status == AsyncOpenTherm::OTState::DONE &&
-            id == command.id &&
-            type == (command.isWrite ? OTMessageType::WRITE_ACK
-                                     : OTMessageType::READ_ACK);
+    if (command.callback) 
         command.callback(success, id, data, status);
-    }
+
 }
 
 uint8_t OTApplication::getPriority(OTFuncGroup group,
@@ -206,5 +210,32 @@ bool OTApplication::submit(OpenThermMessageID id, uint16_t payload,
     if (!_ot.isStarted()) {
         return false;
     }
+
+    switch(getIDSupport(id)) {
+        case OTIDSupportStatus::OTSST_UNSUPPORTED:
+        case OTIDSupportStatus::OTSST_PROBING:
+            return false;
+        case OTIDSupportStatus::OTSST_PROBE_PENDING:
+            setIDSupport(id, OTIDSupportStatus::OTSST_PROBING);
+            break;
+        case OTIDSupportStatus::OTSST_SUPPORTED:
+            break;
+    }
+
     return enqueueCommand(id, payload, cb, retries, false);
+}
+
+void OTApplication::setIDSupport(OpenThermMessageID id, OTIDSupportStatus status) {
+    uint8_t rawId = static_cast<uint8_t>(id);
+    uint8_t st = static_cast<uint8_t>(status) & 3;
+    const uint8_t s = (rawId & 3) * 2;
+    _idState[rawId >> 2] = (_idState[rawId >> 2] & ~(3 << s)) | (st << s);
+}
+
+OTIDSupportStatus OTApplication::getIDSupport(OpenThermMessageID id) {
+    uint8_t rawId = static_cast<uint8_t>(id);
+
+    uint8_t rawStatus = (_idState[rawId >> 2] >> ((rawId & 3) * 2)) & 3;
+
+    return static_cast<OTIDSupportStatus>(rawStatus);
 }

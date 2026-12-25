@@ -10,9 +10,6 @@
 
 #include "ESPAsyncOpenTherm.h"
 
-// f8.8 coding used by OpenTherm temperature fields
-static uint16_t toF8_8(float v)      { return (uint16_t)(int16_t)(v * 10.0f); }
-static float    fromF8_8(uint16_t v) { return (int16_t)v / 10.0f; }
 
 using OTDoneCallback = std::function<void(bool success, OpenThermMessageID id,
                                         uint16_t data, AsyncOpenTherm::OTState status)>;
@@ -26,6 +23,9 @@ class OTApplication {
         // need to be called when AsyncOpenTherm is to be reconfigured, or the boiler probing needs to be repeated
         void end();
 
+        // reset the ID support probing results
+        void reset() { std::memset(_idState, 0, sizeof(_idState)); };
+
         // to be called within loop() cycle.
         void run();
 
@@ -38,6 +38,9 @@ class OTApplication {
         void setMasterStatus( uint8_t status ) { _masterStatus = status; };
 
         bool isConnected() { return _connected; };
+
+        void setIDSupport(OpenThermMessageID id, OTIDSupportStatus status);
+        OTIDSupportStatus getIDSupport(OpenThermMessageID id);
 
     private:
 
@@ -66,6 +69,12 @@ class OTApplication {
         QueuedCommand _commandQueue[COMMAND_QUEUE_CAPACITY];
 
         AsyncOpenTherm _ot;
+
+        // array to store IDs with their discovery status. Index of the array
+        // is mapped to OpenThermMessageID. 
+        // The OTIDSupportStatus is taking 2 bits for encoding
+        // 2 bits per ID: 128 slots for possible IDs * 2 = 32 bytes. 
+        uint8_t  _idState[32];      // packed 2-bit states of IDs
 
         static OTApplication* _activeApplication;
         bool enqueueCommand(OpenThermMessageID id,
