@@ -29,7 +29,6 @@ class OTDiscovery {
         void end();
 
         /* getters and setters */
-        
 
         void setAppGroupStatus(OTAppGroup grp, OTIDSupportStatus status) {
             int8_t shift = appGroup2Shift(grp);
@@ -39,29 +38,22 @@ class OTDiscovery {
             _appGroupState = (_appGroupState & ~mask) | (static_cast<uint16_t>(val) << shift);
         };
 
-        OTIDSupportStatus getAppGroupStatus(OTAppGroup grp) {
+        OTIDSupportStatus getAppGroupStatus(OTAppGroup grp) const {
             int8_t shift = appGroup2Shift(grp);
             if(shift < 0 ) return OTIDSupportStatus::OTSST_SUPPORTED;
             if(shift > max_shift() ) return OTIDSupportStatus::OTSST_UNSUPPORTED;
             return static_cast<OTIDSupportStatus>((_appGroupState >> shift) & 0x3u);
         };
 
-        uint8_t getSlaveMemberID() {return _slaveID;};
+        uint8_t getSlaveMemberID() const {return _slaveID;};
 
-        float getVerSlave() {return _verSlave; };
-        uint8_t getProductTypeSlave() { return _productTypeSlave; };
-        uint8_t getProductVerSlave() { return _productVerSlave; };
+        float getVerSlave() const {return _verSlave; };
+        uint8_t getProductTypeSlave() const { return _productTypeSlave; };
+        uint8_t getProductVerSlave() const { return _productVerSlave; };
 
     private:
 
         // bitmap field to functional groups with their discovery status. 
-        // b0-b1    - DWH support status
-        // b2-b3    - Cooling support status
-        // b4-b5    - CH2 support status
-        // b6-b7    - Pump control status
-        // b8-b9    - Ventilation control support
-        // b10-b11  - Solar support
-        // b12-b15  - reserved
         uint16_t _appGroupState;
 
         // MemberID code of the slave.
@@ -77,11 +69,11 @@ class OTDiscovery {
             _slaveID = 0;
         };
 
-        int8_t appGroup2Shift(OTAppGroup grp) {
+        int8_t appGroup2Shift(OTAppGroup grp) const {
             return (grp-2) * 2; // we return negatives for OTAPP_GENERAL and OTAPP_HEAT
         }
 
-        static constexpr uint8_t max_shift() {return sizeof(_appGroupState)*8 - 2;}
+        static constexpr uint8_t max_shift() { return sizeof(_appGroupState)*8 - 2; }
 
         OTApplication* app;
 
