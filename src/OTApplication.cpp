@@ -52,7 +52,8 @@ void OTApplication::run() {
 
 bool OTApplication::enqueueCommand(OpenThermMessageID id,
                                    uint16_t payload, OTDoneCallback callback,
-                                   uint8_t retries, bool heartbeat) {
+                                   uint8_t retries, bool heartbeat,
+                                   bool forceRead) {
     if (_queuedCommandCount >= COMMAND_QUEUE_CAPACITY) {
         return false;
     }
@@ -65,7 +66,10 @@ bool OTApplication::enqueueCommand(OpenThermMessageID id,
         memcpy_P(&message, &OT_MESSAGES[i], sizeof(message));
         if (message.id == id) {
             found = true;
-            isWrite = message.access & 2;
+            if (forceRead && !(message.access & RO)) {
+                return false;
+            }
+            isWrite = !forceRead && (message.access & WO);
             break;
         }
     }
@@ -207,22 +211,39 @@ void OTApplication::onCommandResponse(OpenThermMessageID id,
 
 bool OTApplication::submit(OpenThermMessageID id, uint16_t payload,
                            OTDoneCallback cb, uint8_t retries) {
+    return submitCommand(id, payload, cb, retries, false);
+}
+
+bool OTApplication::submitRead(OpenThermMessageID id, OTDoneCallback cb,
+                               uint8_t retries) {
+    return submitCommand(id, 0, cb, retries, true);
+}
+
+bool OTApplication::submitCommand(OpenThermMessageID id, uint16_t payload,
+                                  OTDoneCallback cb, uint8_t retries,
+                                  bool forceRead) {
     if (!_ot.isStarted()) {
         return false;
     }
 
-    switch(getIDSupport(id)) {
+    const OTIDSupportStatus idStatus = getIDSupport(id);
+    switch(idStatus) {
         case OTIDSupportStatus::OTSST_UNSUPPORTED:
         case OTIDSupportStatus::OTSST_PROBING:
             return false;
         case OTIDSupportStatus::OTSST_PROBE_PENDING:
-            setIDSupport(id, OTIDSupportStatus::OTSST_PROBING);
             break;
         case OTIDSupportStatus::OTSST_SUPPORTED:
             break;
     }
 
-    return enqueueCommand(id, payload, cb, retries, false);
+    if (!enqueueCommand(id, payload, cb, retries, false, forceRead)) {
+        return false;
+    }
+    if (idStatus == OTIDSupportStatus::OTSST_PROBE_PENDING) {
+        setIDSupport(id, OTIDSupportStatus::OTSST_PROBING);
+    }
+    return true;
 }
 
 void OTApplication::setIDSupport(OpenThermMessageID id, OTIDSupportStatus status) {

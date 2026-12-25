@@ -1,3 +1,9 @@
+/** 
+ * ESPAsyncOpenTherm
+ * Author: Alex Bratchik (@abratchik)
+ * 
+ * Low-level OpenTherm API 
+ */
 #ifndef ESP_ASYNC_OPEN_THERM_H
 #define ESP_ASYNC_OPEN_THERM_H
 

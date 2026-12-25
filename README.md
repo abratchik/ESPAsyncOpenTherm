@@ -4,28 +4,52 @@
 ESP-based Arduino projects. Its goal is to communicate with OpenTherm devices
 such as boilers without blocking the main loop.
 
-> **Development status:** basic ESP8266 TX/RX and request/response handling are
-> implemented. Test on a hardware interface and boiler before relying on this
-> library in an installation.
+> **Development status:** the low-level asynchronous transport,
+> queue-based `OTApplication`, and `OTDiscovery` APIs are implemented. Hardware
+> behavior should be validated with the intended OpenTherm interface and boiler 
+> before using this library in an installation. ESP32 support is present but has 
+> not yet been validated on hardware.
+
+## Library structure
+
+The library is organized in three layers. Use the layer that best fits your
+application:
+
+1. **`AsyncOpenTherm`** (`ESPAsyncOpenTherm.h`) is the low-level API. It sends
+   and receives individual OpenTherm frames asynchronously, so an application
+   can issue a read or write request and handle its result from a callback
+   without blocking the main loop.
+2. **`OTApplication`** (`OTApplication.h`) builds on that transport with a
+   command queue. It schedules commands by priority, tracks which message IDs
+   the slave supports, and periodically sends a status heartbeat. Call
+   `OTApplication::run()` regularly from `loop()` to process the transport and
+   advance queued commands.
+3. **`OTDiscovery`** (`OTDiscovery.h`) is the high-level API. It uses
+   `OTApplication` and its queue to probe the slave's functional groups,
+   discover readable configuration parameters, and provide access to
+   configuration reads and writes. Use `getConfigParam()` to retrieve a
+   discovered or locally submitted value, and `setConfigParam()` to submit a
+   writable configuration value.
+
+`OTDiscovery` does not communicate with the OT bus independently: it reuses
+`OTApplication`'s queue and therefore requires the application to be running
+regularly.
 
 ## Implemented
 
-- A GPIO change interrupt timestamps RX edges into a fixed-size queue.
-- `run()` decodes queued edges outside interrupt context and validates frame
-  parity.
-- ESP8266 hardware timer 1 schedules TX Manchester half-bit transitions at
-  500 µs in auto-reload mode, avoiding per-interrupt timer rearm drift.
-- Master requests are built with even parity; responses must match the request
-  data ID and expected response type.
-- `readReceivedFrame()` retrieves valid frames and `takeTransactionResult()`
-  reports a completed response or timeout.
-- `send(request, callback)` optionally reports transaction completion with
-  the response frame and `DONE`, `TIMEOUT`, or `ERROR` status.
-- Diagnostic output is emitted by the library through
-  `DEBUG_ASYNC_OPENTHERM`; enable it with `DEBUG_ESP_ASYNC_OPENTHERM` and set
-  `DEBUG_ESP_PORT` to the desired Arduino serial port.
-- `takeRxOverflow()` reports and clears an edge-queue overflow; the
-  `invalidFrameCount()` counter reports frames rejected by parity validation.
+- **Non-blocking frame transport:** RX edges are captured by a GPIO interrupt
+  into a fixed-size queue. `run()` decodes queued edges outside interrupt
+  context, validates frame parity, and advances asynchronous transactions.
+- **OpenTherm requests and responses:** master frames are built with even
+  parity. A callback passed to `send()` receives the completed transaction
+  result (`DONE`, `TIMEOUT`, or `ERROR`), along with response details when a
+  matching response is received.
+- **Queue-based application support:** `OTApplication` schedules commands by
+  priority, tracks the support status of message IDs, and generates a status
+  heartbeat to monitor the slave connection.
+- **Slave discovery and configuration:** `OTDiscovery` determines supported
+  application groups, reads supported RO/RW configuration parameters, and
+  provides `getConfigParam()` and `setConfigParam()` accessors.
 
 The decoder assumes 1 ms OpenTherm bits (500 µs half-bits), MSB-first framing,
 and even parity. TX Manchester encoding sends logical `1` as LOW→HIGH and
@@ -33,41 +57,6 @@ logical `0` as HIGH→LOW, with HIGH as the idle level. `init(rxPin, txPin,
 rxInverted, txInverted)` allows signal polarity to be configured independently.
 These options describe polarity at the ESP GPIO pins; an interface adapter may
 invert the signal, so select them for the adapter's logic-level input/output.
-`readReceivedFrame(frame)` returns each decoded frame once; if multiple valid
-frames arrive before the application reads them, the most recent frame is
-returned.
-
-```cpp
-AsyncOpenTherm openTherm;
-
-void onResponse(OpenThermMessageID id, AsyncOpenTherm::MessageType type, 
-                AsyncOpenTherm::State status,
-                uint16_t data ) {
-  // Called from run(), outside interrupt context.
-}
-
-void setup() {
-  openTherm.init(5, 4); // RX/TX connect to an OpenTherm interface circuit
-  const uint32_t request = AsyncOpenTherm::makeMessage(
-      AsyncOpenTherm::MessageType::READ_DATA, OpenThermMessageID::Status, 0);
-  openTherm.send(request, onResponse); // callback is optional
-}
-
-void loop() {
-  openTherm.run();
-}
-```
-
-The callback runs once from `run()` after a transaction completes. A response
-frame triggers it only when the response data ID matches the request. A
-matching READ_ACK/WRITE_ACK reports `DONE`; a matching DATA_INVALID,
-UNKNOWN_DATA_ID, or unexpected response type reports `ERROR`, with the decoded
-response ID, type, and data passed to the callback. A timeout reports
-`TIMEOUT`; RX overflow during a transaction reports `ERROR`. For either case
-with no response frame, the callback receives the request ID, type
-`MessageType::NO_RESPONSE`, and data `0`. Frames with a different ID and frames
-with invalid parity do not trigger the callback. Rejected `send()` calls do
-not invoke it.
 
 ## Hardware and limitations
 
@@ -99,11 +88,24 @@ The library has not yet been published to the PlatformIO Registry. To use it
 from a local checkout, copy this repository into your project's `lib`
 directory, or add this repository as a Git dependency once it is published.
 
-## Example
+## Examples
 
-Open `examples/BasicUsage/BasicUsage.ino` for a request/response example.
-Change `OT_RX_PIN` and `OT_TX_PIN` to match your interface wiring. The example
-uses the serial port for the library's debug output.
+The repository includes two sketches, demonstrating the low- and high-level
+APIs:
+
+- [`BasicUsage.ino`](examples/BasicUsage/BasicUsage.ino) shows direct,
+  low-level use of `AsyncOpenTherm`: it submits a status read when a button is
+  pressed, handles the asynchronous response, and prints received frames.
+- [`AdvancedUsage.ino`](examples/AdvancedUsage/AdvancedUsage.ino) shows the
+  high-level `OTApplication` and `OTDiscovery` APIs, including the application
+  heartbeat, connection status, and slave status.
+
+In high-level applications, `OTDiscovery` reads supported application groups'
+readable configuration parameters. For example, after discovery, use
+`getConfigParam(OpenThermMessageID::MaxTSet, value)` to retrieve a cached raw
+payload, or `setConfigParam(OpenThermMessageID::MaxTSet, value)` to submit a
+write to a writable parameter. Both examples define `OT_RX_PIN` and
+`OT_TX_PIN`; adjust them and the signal inversion settings for your interface.
 
 Build the example from the repository root with PlatformIO:
 
@@ -120,12 +122,16 @@ Remove those build flags to silence the library diagnostics.
 ```text
 ESPAsyncOpenTherm/
 ├── examples/
+│   ├── AdvancedUsage/
+│   │   └── AdvancedUsage.ino
 │   └── BasicUsage/
 │       └── BasicUsage.ino
 ├── src/
-│   ├── ESPAsyncOpenTherm.cpp
-│   ├── ESPAsyncOpenTherm.h
-│   └── OTManchesterDecoder.h
+│   ├── ESPAsyncOpenTherm.cpp / .h
+│   ├── OTApplication.cpp / .h
+│   ├── OTDiscovery.cpp / .h
+│   ├── OTManchesterDecoder.h
+│   └── OTProtocol.h
 ├── library.json
 ├── keywords.txt
 ├── LICENSE

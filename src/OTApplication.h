@@ -1,4 +1,7 @@
-/**
+/** 
+ * OTApplicaton
+ * Author: Alex Bratchik (@abratchik)
+ * 
  * High-level API for AsyncOpenTherm
  * 
  * Main purpose is to provide application-level abstraction over the basic OT protocol support
@@ -29,9 +32,12 @@ class OTApplication {
         // to be called within loop() cycle.
         void run();
 
-        // One-off OT query: WO/RW commands of CONFIG, on-demand reading INFO/STATS.
+        // Submit a command using the access mode defined for its OT message ID.
         bool submit(OpenThermMessageID id, uint16_t payload,
                     OTDoneCallback cb = nullptr, uint8_t retries = 1); 
+        // Submit a READ_DATA command for an RO or RW message ID.
+        bool submitRead(OpenThermMessageID id, OTDoneCallback cb = nullptr,
+                        uint8_t retries = 1);
 
         uint8_t getSlaveStatus() { return _slaveStatus; };
 
@@ -79,7 +85,11 @@ class OTApplication {
         static OTApplication* _activeApplication;
         bool enqueueCommand(OpenThermMessageID id,
                             uint16_t payload, OTDoneCallback callback,
-                            uint8_t retries, bool heartbeat);
+                            uint8_t retries, bool heartbeat,
+                            bool forceRead = false);
+        bool submitCommand(OpenThermMessageID id, uint16_t payload,
+                           OTDoneCallback callback, uint8_t retries,
+                           bool forceRead);
         void dispatchNextCommand(uint32_t now);
         void handleCommandResponse(OpenThermMessageID id, OTMessageType type,
                                    AsyncOpenTherm::OTState status,

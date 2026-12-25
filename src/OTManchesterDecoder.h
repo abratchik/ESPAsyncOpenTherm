@@ -1,3 +1,9 @@
+/** 
+ * OTManchesterDecoder
+ * Author: Alex Bratchik (@abratchik)
+ * 
+ * Manchester decoding of the OT frame
+ */
 #ifndef OT_MANCHESTER_DECODER_H
 #define OT_MANCHESTER_DECODER_H
 

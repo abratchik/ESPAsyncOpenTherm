@@ -1,4 +1,7 @@
-/**
+/** 
+ * OTDiscovery
+ * Author: Alex Bratchik (@abratchik)
+ * 
  * Initial discovery functionality for OT protocol
  * 
  * The main goal of the OTDiscovery class is to examine the slave (boiler) capabilities
@@ -51,7 +54,16 @@ class OTDiscovery {
         uint8_t getProductTypeSlave() const { return _productTypeSlave; };
         uint8_t getProductVerSlave() const { return _productVerSlave; };
 
+        // Returns false until a value has been read or accepted for writing.
+        bool getConfigParam(OpenThermMessageID id, uint16_t& value) const;
+
+        // Submits a write to a writable OTF_CONFIG parameter and caches it.
+        bool setConfigParam(OpenThermMessageID id, uint16_t value);
+
     private:
+
+        // Current number of OTF_CONFIG rows in OT_MESSAGES.
+        static const uint8_t CONFIG_PARAM_COUNT = 27;
 
         // bitmap field to functional groups with their discovery status. 
         uint16_t _appGroupState;
@@ -64,16 +76,36 @@ class OTDiscovery {
         uint8_t _productTypeSlave; 
         uint8_t _productVerSlave; 
 
+        uint16_t _configParamValues[CONFIG_PARAM_COUNT];
+        uint8_t _configParamValid[(CONFIG_PARAM_COUNT + 7) / 8];
+        uint8_t _configScanIndex;
+
         void reset() {
             _appGroupState = 0;
             _slaveID = 0;
+            _verSlave = 0;
+            _productTypeSlave = 0;
+            _productVerSlave = 0;
+            memset(_configParamValid, 0, sizeof(_configParamValid));
+            _configScanIndex = 0;
+            app = nullptr;
         };
+
+        uint8_t getConfigParamIndex(OpenThermMessageID id) const;
+        void storeConfigParam(OpenThermMessageID id, uint16_t value,
+                              OTEntryType type);
+        void discoverNextConfigParam();
 
         int8_t appGroup2Shift(OTAppGroup grp) const {
             return (grp-2) * 2; // we return negatives for OTAPP_GENERAL and OTAPP_HEAT
         }
 
-        static constexpr uint8_t max_shift() { return sizeof(_appGroupState)*8 - 2; }
+        static constexpr uint8_t max_shift() { return sizeof(_appGroupState)*8 - 2; };
+
+        bool isReadableConfigParam(const OTMessage& message) const {
+            return message.funcgrp == OTF_CONFIG &&
+                (message.access == RO || message.access == RW);
+        };
 
         OTApplication* app;
 

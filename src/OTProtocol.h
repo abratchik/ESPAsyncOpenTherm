@@ -1,3 +1,9 @@
+/** 
+ * OTProtocol
+ * Author: Alex Bratchik (@abratchik)
+ * 
+ * OT protocol definitions and constants.
+ */
 #ifndef OTPROTOCOL_H
 #define OTPROTOCOL_H
 
@@ -301,10 +307,10 @@ const OTMessage OT_MESSAGES[] PROGMEM = {
     { OpenThermMessageID::CHPumpOperationHours, U16, RW, OTAPP_HEAT, OTF_STATS },
     { OpenThermMessageID::DHWPumpValveOperationHours, U16, RW, OTAPP_DWH, OTF_STATS },
     { OpenThermMessageID::DHWBurnerOperationHours, U16, RW, OTAPP_DWH, OTF_STATS },
-    { OpenThermMessageID::OpenThermVersionMaster, FLOAT8_8, WO, OTAPP_GENERAL, OTF_INFO },
-    { OpenThermMessageID::OpenThermVersionSlave, FLOAT8_8, RO, OTAPP_GENERAL, OTF_INFO },
-    { OpenThermMessageID::MasterVersion, U8_U8, WO, OTAPP_GENERAL, OTF_INFO },
-    { OpenThermMessageID::SlaveVersion, U8_U8, RO, OTAPP_GENERAL, OTF_INFO }
+    { OpenThermMessageID::OpenThermVersionMaster, FLOAT8_8, WO, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::OpenThermVersionSlave, FLOAT8_8, RO, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::MasterVersion, U8_U8, WO, OTAPP_GENERAL, OTF_CONFIG },
+    { OpenThermMessageID::SlaveVersion, U8_U8, RO, OTAPP_GENERAL, OTF_CONFIG }
 };
 
 enum OTIDSupportStatus : uint8_t {
