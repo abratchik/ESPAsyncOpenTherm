@@ -62,23 +62,12 @@ bool OTApplication::enqueueCommand(OpenThermMessageID id,
     }
 
     OTMessage message;
-    bool found = false;
-    bool isWrite = false;
-    const size_t messageCount = sizeof(OT_MESSAGES) / sizeof(OT_MESSAGES[0]);
-    for (size_t i = 0; i < messageCount; ++i) {
-        memcpy_P(&message, &OT_MESSAGES[i], sizeof(message));
-        if (message.id == id) {
-            found = true;
-            if (forceRead && !(message.access & RO)) {
-                return false;
-            }
-            isWrite = !forceRead && (message.access & WO);
-            break;
-        }
-    }
-    if (!found ) {
+    const uint8_t messageIndex = getMessageIDIndex(id, &message);
+    if (messageIndex >= OT_MESSAGES_SIZE ||
+        (forceRead && !(message.access & RO))) {
         return false;
     }
+    const bool isWrite = !forceRead && (message.access & WO);
 
     QueuedCommand command = {
         id, isWrite, payload,

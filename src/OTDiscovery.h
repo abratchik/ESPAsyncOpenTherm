@@ -15,6 +15,8 @@
 #include "OTProtocol.h"
 #include "OTApplication.h"
 
+using namespace OTProtocol;
+
 #if defined(DEBUG_ESP_ASYNC_OPENTHERM_DISCOVERY) && DEBUG_ESP_ASYNC_OPENTHERM_DISCOVERY && \
     defined(DEBUG_ESP_PORT)
 #define DEBUG_OT_DISCOVERY(format, ...) \
@@ -22,6 +24,12 @@
 #else
 #define DEBUG_OT_DISCOVERY(...) do { (void)0; } while (0)
 #endif
+
+enum OTDiscoveryStatus : byte {
+    OTDS_PENDING,
+    OTDS_RUNNING,
+    OTDS_DONE
+};
 
 
 class OTDiscovery {
@@ -63,10 +71,9 @@ class OTDiscovery {
         // Submits a write to a writable OTF_CONFIG parameter and caches it.
         bool setConfigParam(OpenThermMessageID id, uint16_t value);
 
-    private:
+        OTDiscoveryStatus status() const { return _status;};
 
-        // Current number of OTF_CONFIG rows in OT_MESSAGES.
-        static const uint8_t CONFIG_PARAM_COUNT = 27;
+    private:
 
         // bitmap field to functional groups with their discovery status. 
         uint16_t _appGroupState;
@@ -79,10 +86,12 @@ class OTDiscovery {
         uint8_t _productTypeSlave; 
         uint8_t _productVerSlave; 
 
-        uint16_t _configParamValues[CONFIG_PARAM_COUNT];
-        uint8_t _configParamValid[(CONFIG_PARAM_COUNT + 7) / 8];
+        // Sorted OT_MESSAGES indexes for cached values; both arrays use the same slots.
+        uint8_t _configParamIndexes[OT_CONFIG_MESSAGE_COUNT];
+        uint16_t _configParamValues[OT_CONFIG_MESSAGE_COUNT];
+        uint8_t _configParamCount;
         uint8_t _pendingGroupProbes;
-        bool _configDiscoveryStarted;
+        OTDiscoveryStatus _status;
 
         void reset() {
             _appGroupState = 0;
@@ -90,17 +99,17 @@ class OTDiscovery {
             _verSlave = 0;
             _productTypeSlave = 0;
             _productVerSlave = 0;
-            memset(_configParamValid, 0, sizeof(_configParamValid));
+            _configParamCount = 0;
             _pendingGroupProbes = 0;
-            _configDiscoveryStarted = false;
+            _status = OTDiscoveryStatus::OTDS_PENDING;
             app = nullptr;
         };
 
-        uint8_t getConfigParamIndex(OpenThermMessageID id,
-                                    OTMessage* message = nullptr) const;
+        uint8_t getConfigParamIndex(uint8_t messageIndex) const;
+
         void storeConfigParam(OpenThermMessageID id, uint16_t value,
                               OTEntryType type);
-        void storeConfigParam(uint8_t index, OpenThermMessageID id,
+        void storeConfigParam(uint8_t messageIndex, OpenThermMessageID id,
                               uint16_t value, OTEntryType type);
         void completeGroupProbe(uint8_t probe);
         void discoverNextConfigParam();

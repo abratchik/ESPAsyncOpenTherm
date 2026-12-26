@@ -13,6 +13,7 @@
 
 #include "ESPAsyncOpenTherm.h"
 
+using namespace OTProtocol;
 
 using OTDoneCallback = std::function<void(bool success, OpenThermMessageID id,
                                         uint16_t data, AsyncOpenTherm::OTState status)>;

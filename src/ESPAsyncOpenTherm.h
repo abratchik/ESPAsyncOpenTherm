@@ -31,6 +31,8 @@
 #define IRAM_ATTR
 #endif
 
+using namespace OTProtocol;
+
 static const uint8_t OT_NOT_CONNECTED = 0xFF;
 
 class AsyncOpenTherm {
