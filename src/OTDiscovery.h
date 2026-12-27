@@ -59,6 +59,13 @@ class OTDiscovery {
             return static_cast<OTIDSupportStatus>((_appGroupState >> shift) & 0x3u);
         };
 
+        // Queues refreshes for readable, supported IDs in this functional group.
+        void refreshFuncGroup(OTFuncGroup grp);
+
+        // Queues a refresh for a readable, supported ID.
+        // Returns false if the ID is unknown, unreadable, or not supported.
+        bool refreshParam(OpenThermMessageID id);
+
         uint8_t getSlaveMemberID() const {return _slaveID;};
 
         float getVerSlave() const {return _verSlave; };
@@ -66,10 +73,12 @@ class OTDiscovery {
         uint8_t getProductVerSlave() const { return _productVerSlave; };
 
         // Returns false until a value has been read or accepted for writing.
-        bool getConfigParam(OpenThermMessageID id, uint16_t& value) const;
+        bool getParam(OpenThermMessageID id, uint16_t& value) const;
 
         // Submits a write to a writable OTF_CONFIG parameter and caches it.
-        bool setConfigParam(OpenThermMessageID id, uint16_t value);
+        bool setParam(OpenThermMessageID id, uint16_t value);
+
+
 
         OTDiscoveryStatus status() const { return _status;};
 
@@ -87,9 +96,11 @@ class OTDiscovery {
         uint8_t _productVerSlave; 
 
         // Sorted OT_MESSAGES indexes for cached values; both arrays use the same slots.
-        uint8_t _configParamIndexes[OT_CONFIG_MESSAGE_COUNT];
-        uint16_t _configParamValues[OT_CONFIG_MESSAGE_COUNT];
-        uint8_t _configParamCount;
+        uint8_t _cachedParamIndexes[OT_MESSAGES_SIZE];
+        uint16_t _cachedParamValues[OT_MESSAGES_SIZE];
+        uint8_t _cachedParamCount;
+        uint8_t _refreshPending[(OT_MESSAGES_SIZE + 7) / 8];
+        bool _refreshRequested;
         uint8_t _pendingGroupProbes;
         OTDiscoveryStatus _status;
 
@@ -99,20 +110,23 @@ class OTDiscovery {
             _verSlave = 0;
             _productTypeSlave = 0;
             _productVerSlave = 0;
-            _configParamCount = 0;
+            _cachedParamCount = 0;
+            memset(_refreshPending, 0, sizeof(_refreshPending));
+            _refreshRequested = false;
             _pendingGroupProbes = 0;
             _status = OTDiscoveryStatus::OTDS_PENDING;
             app = nullptr;
         };
 
-        uint8_t getConfigParamIndex(uint8_t messageIndex) const;
+        uint8_t getCachedParamIndex(uint8_t messageIndex) const;
 
-        void storeConfigParam(OpenThermMessageID id, uint16_t value,
+        void storeParam(OpenThermMessageID id, uint16_t value,
                               OTEntryType type);
-        void storeConfigParam(uint8_t messageIndex, OpenThermMessageID id,
+        void storeParam(uint8_t messageIndex, OpenThermMessageID id,
                               uint16_t value, OTEntryType type);
         void completeGroupProbe(uint8_t probe);
-        void discoverNextConfigParam();
+        void discoverNextParam();
+        void processPendingRefreshes();
 
         int8_t appGroup2Shift(OTAppGroup grp) const {
             return (grp-2) * 2; // we return negatives for OTAPP_GENERAL and OTAPP_HEAT
@@ -120,9 +134,8 @@ class OTDiscovery {
 
         static constexpr uint8_t max_shift() { return sizeof(_appGroupState)*8 - 2; };
 
-        bool isReadableConfigParam(const OTMessage& message) const {
-            return message.funcgrp == OTF_CONFIG &&
-                (message.access == RO || message.access == RW);
+        bool isReadableParam(const OTMessage& message) const {
+            return (message.access == RO || message.access == RW);
         };
 
         OTApplication* app;

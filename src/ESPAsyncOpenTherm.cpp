@@ -21,12 +21,6 @@ bool AsyncOpenTherm::init(uint8_t rxPin, uint8_t txPin, bool rxInverted,
         DEBUG_ASYNC_OPENTHERM("init rejected: another instance is active");
         return false;
     }
-    if (rxPin > 15U ||
-        (txPin != OT_NOT_CONNECTED && (txPin > 15U || txPin == rxPin))) {
-        DEBUG_ASYNC_OPENTHERM("init rejected: invalid RX/TX pins (%u, %u)",
-                              rxPin, txPin);
-        return false;
-    }
 
     this->rxPin = rxPin;
     this->txPin = txPin;
@@ -124,19 +118,21 @@ bool AsyncOpenTherm::send(uint32_t request, OTResponseCallback callback) {
     txTimerActive = true;
     decoder.reset();
     state = OTState::SENDING;
-    interrupts();
-    
-    writeTxLevel(halfBitLevel(this, 0));
-    
+
 #if defined(ESP8266)
+    writeTxLevel(halfBitLevel(this, 0));
     timer1_attachInterrupt(transmitISR);
     timer1_enable(TIM_DIV16, TIM_EDGE, TIM_LOOP);
     timer1_write(HALF_BIT_TICKS);
+    interrupts();
 #elif defined(ESP32)
+    interrupts();
+    writeTxLevel(halfBitLevel(this, 0));
     txTicker.attach_us(500, transmitTickerCallback);
 #else
     txTimerActive = false;
     state = OTState::IDLE;
+    interrupts();
     DEBUG_ASYNC_OPENTHERM("send failed: no supported TX timer on this platform");
     return false;
 #endif

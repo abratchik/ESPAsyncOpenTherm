@@ -188,18 +188,15 @@ namespace OTProtocol {
         // highest priority; RO configuration reads have medium priority.
         OTF_CONFIG,   
         // Parameters representing some numeric parameter or a boolean indicator of a physical state.
-        // Included in discovery, requires polling, high priority. 
+        // Requires polling, high priority. 
         OTF_SENSORS,    
         // Miscellaneous RO/RW information parameters like verison, product type, master/slave ID,
         // brand name etc. 
-        // Included in discovery. Doesnt require polling but can  be requested by user. Low priority
-        OTF_INFO,
-        // Statistical RO parameters like various event counters, accumulated operating hours etc
-        // Included in discovery. Doesnt require polling but can  be requested by user. Low priority
+        // Doesnt require polling but can  be requested by user. Low priority
         OTF_STATS,
         // Diagnostic indicators and parameters reporting various fault information (diagnostic codes,
         // fault time etc).
-        // Included in discovery. Requires regular polling, high prority.
+        // Requires regular polling, high prority.
         OTF_DIAG
     };
 
@@ -223,9 +220,9 @@ namespace OTProtocol {
         { OpenThermMessageID::CoolingControl, FLOAT8_8, WO, OTAPP_COOL, OTF_CONFIG },
         { OpenThermMessageID::TsetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONFIG },
         { OpenThermMessageID::TrOverride, FLOAT8_8, RO, OTAPP_HEAT, OTF_CONFIG },
-        { OpenThermMessageID::TSP, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
-        { OpenThermMessageID::TSPindexTSPvalue, U8_U8, RW, OTAPP_GENERAL, OTF_INFO },
-        { OpenThermMessageID::FHBsize, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
+        { OpenThermMessageID::TSP, U8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
+        { OpenThermMessageID::TSPindexTSPvalue, U8_U8, RW, OTAPP_GENERAL, OTF_CONFIG },
+        { OpenThermMessageID::FHBsize, U8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
         { OpenThermMessageID::FHBindexFHBvalue, U8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
         { OpenThermMessageID::MaxRelModLevelSetting, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
         { OpenThermMessageID::MaxCapacityMinModLevel, U8_U8, RO, OTAPP_HEAT, OTF_CONFIG },
@@ -233,9 +230,9 @@ namespace OTProtocol {
         { OpenThermMessageID::RelModLevel, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::CHPressure, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::DHWFlowRate, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
-        { OpenThermMessageID::DayTime, DAYTIME, RW, OTAPP_GENERAL, OTF_INFO },
-        { OpenThermMessageID::Date, DATE, RW, OTAPP_GENERAL, OTF_INFO },
-        { OpenThermMessageID::Year, U16, RW, OTAPP_GENERAL, OTF_INFO },
+        { OpenThermMessageID::DayTime, DAYTIME, RW, OTAPP_GENERAL, OTF_CONFIG },
+        { OpenThermMessageID::Date, DATE, RW, OTAPP_GENERAL, OTF_CONFIG },
+        { OpenThermMessageID::Year, U16, RW, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::TrSetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONFIG },
         { OpenThermMessageID::Tr, FLOAT8_8, WO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::Tboiler, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
@@ -262,8 +259,8 @@ namespace OTProtocol {
         { OpenThermMessageID::ASFflagsOEMfaultCodeVentilationHeatRecovery, FLAG8_U8, RO, OTAPP_VENT, OTF_DIAG },
         { OpenThermMessageID::OEMDiagnosticCodeVentilationHeatRecovery, U16, RO, OTAPP_VENT, OTF_DIAG },
         { OpenThermMessageID::SConfigSMemberIDCodeVentilationHeatRecovery, FLAG8_U8, RO, OTAPP_VENT, OTF_CONFIG },
-        { OpenThermMessageID::OpenThermVersionVentilationHeatRecovery, FLOAT8_8, RO, OTAPP_VENT, OTF_INFO },
-        { OpenThermMessageID::VentilationHeatRecoveryVersion, U8_U8, RO, OTAPP_VENT, OTF_INFO },
+        { OpenThermMessageID::OpenThermVersionVentilationHeatRecovery, FLOAT8_8, RO, OTAPP_VENT, OTF_CONFIG },
+        { OpenThermMessageID::VentilationHeatRecoveryVersion, U8_U8, RO, OTAPP_VENT, OTF_CONFIG },
         { OpenThermMessageID::RelVentLevel, U8_U8, RO, OTAPP_VENT, OTF_SENSORS },
         { OpenThermMessageID::RHexhaust, U8_U8, RW, OTAPP_VENT, OTF_SENSORS },
         { OpenThermMessageID::CO2exhaust, U16, RW, OTAPP_VENT, OTF_SENSORS },
@@ -275,25 +272,25 @@ namespace OTProtocol {
         { OpenThermMessageID::RPMsupply, U16, RO, OTAPP_VENT, OTF_SENSORS },
         { OpenThermMessageID::RBPflagsVentilationHeatRecovery, FLAG8_8, RO, OTAPP_VENT, OTF_CONFIG },
         { OpenThermMessageID::NominalVentilationValue, U8_U8, RW, OTAPP_VENT, OTF_CONFIG },
-        { OpenThermMessageID::TSPventilationHeatRecovery, U8_U8, RO, OTAPP_VENT, OTF_INFO },
-        { OpenThermMessageID::TSPindexTSPvalueVentilationHeatRecovery, U8_U8, RW, OTAPP_VENT, OTF_INFO },
-        { OpenThermMessageID::FHBsizeVentilationHeatRecovery, U8_U8, RO, OTAPP_VENT, OTF_INFO },
+        { OpenThermMessageID::TSPventilationHeatRecovery, U8_U8, RO, OTAPP_VENT, OTF_CONFIG },
+        { OpenThermMessageID::TSPindexTSPvalueVentilationHeatRecovery, U8_U8, RW, OTAPP_VENT, OTF_CONFIG },
+        { OpenThermMessageID::FHBsizeVentilationHeatRecovery, U8_U8, RO, OTAPP_VENT, OTF_DIAG },
         { OpenThermMessageID::FHBindexFHBvalueVentilationHeatRecovery, U8_U8, RW, OTAPP_VENT, OTF_DIAG },
-        { OpenThermMessageID::Brand, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
-        { OpenThermMessageID::BrandVersion, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
-        { OpenThermMessageID::BrandSerialNumber, U8_U8, RO, OTAPP_GENERAL, OTF_INFO },
+        { OpenThermMessageID::Brand, U8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
+        { OpenThermMessageID::BrandVersion, U8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
+        { OpenThermMessageID::BrandSerialNumber, U8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::CoolingOperationHours, U16, RW, OTAPP_COOL, OTF_STATS },
         { OpenThermMessageID::PowerCycles, U16, RW, OTAPP_GENERAL, OTF_STATS },
-        { OpenThermMessageID::RFsensorStatusInformation, SPECIAL_SPECIAL, WO, OTAPP_HEAT, OTF_INFO },
+        { OpenThermMessageID::RFsensorStatusInformation, SPECIAL_SPECIAL, WO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::RemoteOverrideOperatingModeHeatingDHW, SPECIAL_SPECIAL, RW, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::RemoteOverrideFunction, FLAG8_U8, RW, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::StatusSolarStorage, FLAG8_8, RO, OTAPP_SOLAR, OTF_SENSORS },
         { OpenThermMessageID::ASFflagsOEMfaultCodeSolarStorage, FLAG8_U8, RO, OTAPP_SOLAR, OTF_DIAG },
         { OpenThermMessageID::SConfigSMemberIDcodeSolarStorage, FLAG8_U8, RO, OTAPP_SOLAR, OTF_CONFIG },
-        { OpenThermMessageID::SolarStorageVersion, U8_U8, RO, OTAPP_SOLAR, OTF_INFO },
-        { OpenThermMessageID::TSPSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_INFO },
-        { OpenThermMessageID::TSPindexTSPvalueSolarStorage, U8_U8, RW, OTAPP_SOLAR, OTF_INFO },
-        { OpenThermMessageID::FHBsizeSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_INFO },
+        { OpenThermMessageID::SolarStorageVersion, U8_U8, RO, OTAPP_SOLAR, OTF_CONFIG },
+        { OpenThermMessageID::TSPSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_CONFIG },
+        { OpenThermMessageID::TSPindexTSPvalueSolarStorage, U8_U8, RW, OTAPP_SOLAR, OTF_CONFIG },
+        { OpenThermMessageID::FHBsizeSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_DIAG },
         { OpenThermMessageID::FHBindexFHBvalueSolarStorage, U8_U8, RO, OTAPP_SOLAR, OTF_DIAG },
         { OpenThermMessageID::ElectricityProducerStarts, U16, RW, OTAPP_SOLAR, OTF_STATS },
         { OpenThermMessageID::ElectricityProducerHours, U16, RW, OTAPP_SOLAR, OTF_STATS },
@@ -317,15 +314,15 @@ namespace OTProtocol {
     };
 
     constexpr size_t OT_MESSAGES_SIZE = sizeof(OT_MESSAGES) / sizeof(OT_MESSAGES[0]);
-    constexpr size_t countFuncGroup(OTFuncGroup grp ) {
-        size_t count=0;
-        for(size_t i=0; i<OT_MESSAGES_SIZE; i++) {
-            if(OT_MESSAGES[i].funcgrp == grp) count++;
-        }
-        return count;
-    }
+    // constexpr size_t countFuncGroup(OTFuncGroup grp ) {
+    //     size_t count=0;
+    //     for(size_t i=0; i<OT_MESSAGES_SIZE; i++) {
+    //         if(OT_MESSAGES[i].funcgrp == grp) count++;
+    //     }
+    //     return count;
+    // }
 
-    constexpr size_t OT_CONFIG_MESSAGE_COUNT = countFuncGroup(OTF_CONFIG);
+    // constexpr size_t OT_CONFIG_MESSAGE_COUNT = countFuncGroup(OTF_CONFIG);
 
     enum OTIDSupportStatus : uint8_t {
         // first probe pending

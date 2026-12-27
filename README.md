@@ -103,11 +103,13 @@ APIs:
   high-level `OTApplication` and `OTDiscovery` APIs, including the application
   heartbeat, connection status, and slave status.
 
-In high-level applications, `OTDiscovery` reads supported application groups'
-readable configuration parameters. For example, after discovery, use
-`getConfigParam(OpenThermMessageID::MaxTSet, value)` to retrieve a cached raw
-payload, or `setConfigParam(OpenThermMessageID::MaxTSet, value)` to submit a
-write to a writable parameter.
+In high-level applications, `OTDiscovery` discovers readable IDs from
+supported application groups and caches their raw payloads. Use
+`getParam(id, value)` to retrieve a cached payload and `setParam(id, value)` to
+submit a write to a writable ID. To refresh a known-supported value, call
+`refreshParam(id)`; use `refreshFuncGroup(group)` to request refreshes for all
+readable, supported IDs in a functional group. Refresh requests are dispatched
+as queue capacity becomes available, so call `OTDiscovery::run()` regularly.
 
 Build the example from the repository root with PlatformIO:
 

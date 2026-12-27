@@ -184,12 +184,10 @@ uint8_t OTApplication::getPriority(OTFuncGroup group,
             return 1;    
         case OTF_DIAG:
             return 3;
-        case OTF_INFO:
-            return 4;
         case OTF_STATS:
-            return 5;
+            return 4;
         default:
-            return 6;
+            return 5;
     }
 }
 
