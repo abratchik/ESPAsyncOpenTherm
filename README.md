@@ -5,10 +5,10 @@ ESP-based Arduino projects. Its goal is to communicate with OpenTherm devices
 such as boilers without blocking the main loop.
 
 > **Development status:** the low-level asynchronous transport,
-> queue-based `OTApplication`, and `OTDiscovery` APIs are implemented. Hardware
-> behavior should be validated with the intended OpenTherm interface and boiler 
-> before using this library in an installation. ESP32 support is present but has 
-> not yet been validated on hardware.
+> queue-based `OTApplication`, `OTDiscovery` and `OTScheduler`APIs are implemented.
+> Hardware behavior should be validated with the intended OpenTherm interface and
+> boiler before using this library in an installation. 
+> ESP32 support is present but has not yet been validated on hardware.
 
 ## Library structure
 
@@ -27,16 +27,19 @@ application:
    transport and advance queued commands. Call `OTDiscovery::run()` regularly
    as well to start its one-time configuration scan after the application-group
    probes complete.
-3. **`OTDiscovery`** (`OTDiscovery.h`) is the high-level API. It uses
-   `OTApplication` and its queue to probe the slave's functional groups,
-   discover readable configuration parameters, and provide access to
-   configuration reads and writes. Use `getConfigParam()` to retrieve a
-   discovered or locally submitted value, and `setConfigParam()` to submit a
-   writable configuration value.
-
-`OTDiscovery` does not communicate with the OT bus independently: it reuses
-`OTApplication`'s queue and therefore requires the application to be running
-regularly.
+3. **`OTDiscovery`** (`OTDiscovery.h`) and **`OTScheduler`** (`OTScheduler.h`) 
+   are the high-level API. 
+   **`OTDiscovery`** uses `OTApplication` and its queue to probe the slave's 
+   functional groups, discover readable configuration parameters, and provide 
+   access to reads and writes of OpenTherm paramters. Use `getParam()` to 
+   retrieve a discovered or locally submitted value, and `setParam()` to submit
+   a writable configuration value.
+   `OTDiscovery` does not communicate with the OT bus independently: it reuses
+   `OTApplication`'s queue to retreive OT param values and store it in the internal
+   cache.
+   **`OTScheduler`** allows to schedule periodic updates of OT param values cached
+   in the OTDiscovery instance. This allows to read those params, which require 
+   frequent polling - like sensor values, for example. 
 
 ## Implemented
 
@@ -53,6 +56,9 @@ regularly.
 - **Slave discovery and configuration:** `OTDiscovery` determines supported
   application groups, reads supported RO/RW configuration parameters, and
   provides `getConfigParam()` and `setConfigParam()` accessors.
+- **Periodic updates of parameters and functional groups:** `OTSchedule` 
+  allows to configure periodic updates for individual params as well as 
+  functional groups of params. 
 
 The decoder assumes 1 ms OpenTherm bits (500 µs half-bits), MSB-first framing,
 and even parity. TX Manchester encoding sends logical `1` as LOW→HIGH and
@@ -80,11 +86,6 @@ invert the signal, so select them for the adapter's logic-level input/output.
 The current build is configured for Arduino on ESP8266 `esp12e`. ESP32 support
 is present but has not yet been validated.
 
-Only one `AsyncOpenTherm` instance can be active at a time. RX and TX must
-connect to the logic-level side of an OpenTherm interface circuit. Call
-`init()` while the bus is idle so the first captured edge can establish the
-frame boundary.
-
 ## Installation
 
 The library has not yet been published to the PlatformIO Registry. To use it
@@ -100,8 +101,9 @@ APIs:
   low-level use of `AsyncOpenTherm`: it submits a status read when a button is
   pressed, handles the asynchronous response, and prints received frames.
 - [`AdvancedUsage.ino`](examples/AdvancedUsage/AdvancedUsage.ino) shows the
-  high-level `OTApplication` and `OTDiscovery` APIs, including the application
-  heartbeat, connection status, and slave status.
+  high-level `OTApplication`, `OTDiscovery` and `OTScheduler` APIs, including 
+  the application heartbeat, connection status, slave status, discovery and
+  scheduled updates.
 
 In high-level applications, `OTDiscovery` discovers readable IDs from
 supported application groups and caches their raw payloads. Use
@@ -110,6 +112,14 @@ submit a write to a writable ID. To refresh a known-supported value, call
 `refreshParam(id)`; use `refreshFuncGroup(group)` to request refreshes for all
 readable, supported IDs in a functional group. Refresh requests are dispatched
 as queue capacity becomes available, so call `OTDiscovery::run()` regularly.
+`OTScheduler` can trigger those refresh methods periodically or once after a
+delay. Use `scheduleParam()` / `scheduleFuncGroup()` for periodic refreshes and
+`scheduleParamOnce()` / `scheduleFuncGroupOnce()` for one-off refreshes, with
+intervals expressed in seconds, hours, days, or fixed 30-day months. Call
+`OTScheduler::run()` regularly from `loop()`; it triggers at most one due
+schedule entry per call, and waits for discovery to complete before triggering
+refreshes. The scheduler has a fixed capacity of 16 entries and returns
+`false` if it cannot add a schedule.
 
 Build the example from the repository root with PlatformIO:
 
@@ -130,6 +140,7 @@ ESPAsyncOpenTherm/
 │   ├── ESPAsyncOpenTherm.cpp / .h
 │   ├── OTApplication.cpp / .h
 │   ├── OTDiscovery.cpp / .h
+│   ├── OTScheduler.cpp / .h
 │   ├── OTManchesterDecoder.h
 │   └── OTProtocol.h
 ├── library.json

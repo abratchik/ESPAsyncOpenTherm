@@ -270,29 +270,31 @@ void OTDiscovery::storeParam(uint8_t messageIndex, OpenThermMessageID id,
     }
     _cachedParamValues[index] = value;
 #ifdef DEBUG_ESP_ASYNC_OPENTHERM_DISCOVERY
-    if (type == FLOAT8_8) {
-        DEBUG_OT_DISCOVERY("OpenTherm ID %u value %.2f",
-            static_cast<unsigned int>(id), OTProtocol::fromF8_8(value));
-    }
-    else if (type == U8_U8) {
-        DEBUG_OT_DISCOVERY("OpenTherm ID %u value %d / %d",
-            static_cast<unsigned int>(id),
-            static_cast<uint8_t>((value & 0xFF00) >> 8),
-            static_cast<uint8_t>(value & 0x00FF)
-        );
-    }
-    else if (type == S8_S8) {
-        DEBUG_OT_DISCOVERY("OpenTherm ID %u value %d / %d",
-            static_cast<unsigned int>(id),
-            static_cast<int8_t>((value & 0xFF00) >> 8),
-            static_cast<int8_t>(value & 0x00FF)
-        );
-    }
-    else {
-        DEBUG_OT_DISCOVERY("OpenTherm ID %u value 0x%04X (%u)",
-            static_cast<unsigned int>(id),
-            static_cast<unsigned int>(value),
-            static_cast<unsigned int>(value));
+    if(_status != OTDS_DONE) {
+        if (type == FLOAT8_8) {
+            DEBUG_OT_DISCOVERY("OpenTherm ID %u value %.2f",
+                static_cast<unsigned int>(id), OTProtocol::fromF8_8(value));
+        }
+        else if (type == U8_U8) {
+            DEBUG_OT_DISCOVERY("OpenTherm ID %u value %d / %d",
+                static_cast<unsigned int>(id),
+                static_cast<uint8_t>((value & 0xFF00) >> 8),
+                static_cast<uint8_t>(value & 0x00FF)
+            );
+        }
+        else if (type == S8_S8) {
+            DEBUG_OT_DISCOVERY("OpenTherm ID %u value %d / %d",
+                static_cast<unsigned int>(id),
+                static_cast<int8_t>((value & 0xFF00) >> 8),
+                static_cast<int8_t>(value & 0x00FF)
+            );
+        }
+        else {
+            DEBUG_OT_DISCOVERY("OpenTherm ID %u value 0x%04X (%u)",
+                static_cast<unsigned int>(id),
+                static_cast<unsigned int>(value),
+                static_cast<unsigned int>(value));
+        }
     }
 #endif
 }

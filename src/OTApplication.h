@@ -52,7 +52,7 @@ class OTApplication {
 
     private:
 
-        static const uint32_t HEARTBEAT_INTERVAL_MS = 5000;
+        static const uint32_t HEARTBEAT_INTERVAL_MS = 1000;
         static const uint32_t COMMAND_IDLE_GAP_MS = 100;
         static const uint8_t COMMAND_QUEUE_CAPACITY = 16;
 

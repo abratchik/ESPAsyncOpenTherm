@@ -60,6 +60,15 @@ bool OTApplication::enqueueCommand(OpenThermMessageID id,
     if (_queuedCommandCount >= COMMAND_QUEUE_CAPACITY) {
         return false;
     }
+    
+    // 
+    const uint8_t first = _commandInFlight ? 1 : 0;
+
+    for (uint8_t i = first; i < _queuedCommandCount; ++i) {
+        if (_commandQueue[i].id == id) {
+            return false;
+        }
+    }
 
     OTMessage message;
     const uint8_t messageIndex = getMessageIDIndex(id, &message);
@@ -74,7 +83,8 @@ bool OTApplication::enqueueCommand(OpenThermMessageID id,
         getPriority(message.funcgrp, message.access),
         callback, retries, heartbeat
     };
-    uint8_t insertAt = _commandInFlight ? 1 : 0;
+    
+    uint8_t insertAt = first;
     while (insertAt < _queuedCommandCount &&
            _commandQueue[insertAt].priority <= command.priority) {
         ++insertAt;
