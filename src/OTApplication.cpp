@@ -83,7 +83,7 @@ bool OTApplication::enqueueCommand(OpenThermMessageID id,
         getPriority(message.funcgrp, message.access),
         callback, retries, heartbeat
     };
-    
+
     uint8_t insertAt = first;
     while (insertAt < _queuedCommandCount &&
            _commandQueue[insertAt].priority <= command.priority) {
@@ -129,24 +129,27 @@ void OTApplication::handleCommandResponse(OpenThermMessageID id,
     }
 
     QueuedCommand& command = _commandQueue[0];
-    bool success =
-        status == AsyncOpenTherm::OTState::DONE &&
-        id == command.id; 
+    const bool success = status == AsyncOpenTherm::OTState::DONE &&
+                         id == command.id;
+    const bool unsupported =
+        status == AsyncOpenTherm::OTState::ERROR &&
+        type == OTMessageType::UNKNOWN_DATA_ID;
 
-    if (!success) {
-        if(command.retriesRemaining > 0) {
-            --command.retriesRemaining;
-            _commandInFlight = false;
-            _lastTransactionCompletedAt = millis();
-            return;
-        }
-        else {
-            setIDSupport(id, OTIDSupportStatus::OTSST_UNSUPPORTED);
-        }
+    if (!unsupported && !success && command.retriesRemaining > 0) {
+        --command.retriesRemaining;
+        _commandInFlight = false;
+        _lastTransactionCompletedAt = millis();
+        return;
+    }
+
+    if (unsupported) {
+        setIDSupport(id, OTIDSupportStatus::OTSST_UNSUPPORTED);
     }
     else {
-        setIDSupport(id, OTIDSupportStatus::OTSST_SUPPORTED);
-    }
+        if (getIDSupport(id) != OTIDSupportStatus::OTSST_UNSUPPORTED) {
+            setIDSupport(id, OTIDSupportStatus::OTSST_SUPPORTED);
+        }
+    } 
 
     completeFrontCommand(id, type, status, data);
 }
