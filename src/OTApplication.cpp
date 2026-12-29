@@ -15,8 +15,8 @@ bool OTApplication::begin(uint8_t rxPin, uint8_t txPin, bool rxInverted,
     _heartbeatQueued = false;
     _commandInFlight = false;
     _queuedCommandCount = 0;
-    _lastHeartbeatAt = millis() - HEARTBEAT_INTERVAL_MS;
-    _lastTransactionCompletedAt = millis() - COMMAND_IDLE_GAP_MS;
+    _lastHeartbeatAt = millis() - _heartbeat_interval_ms;
+    _lastTransactionCompletedAt = millis() - _command_idle_gap_ms;
 
     return true;
 }
@@ -42,7 +42,7 @@ void OTApplication::run() {
 
     const uint32_t now = millis();
     if (_ot.isStarted() && !_heartbeatQueued &&
-        static_cast<uint32_t>(now - _lastHeartbeatAt) >= HEARTBEAT_INTERVAL_MS) {
+        static_cast<uint32_t>(now - _lastHeartbeatAt) >= _heartbeat_interval_ms) {
         const uint16_t payload = static_cast<uint16_t>(_masterStatus) << 8U;
         if (enqueueCommand(OpenThermMessageID::Status, payload,
                            nullptr, 0, true)) {
@@ -104,7 +104,7 @@ void OTApplication::dispatchNextCommand(uint32_t now) {
     if (_commandInFlight || _queuedCommandCount == 0 || !_ot.isStarted() ||
         !_ot.isIdle() ||
         static_cast<uint32_t>(now - _lastTransactionCompletedAt) <
-            COMMAND_IDLE_GAP_MS) {
+            _command_idle_gap_ms) {
         return;
     }
 
