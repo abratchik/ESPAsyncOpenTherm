@@ -199,6 +199,14 @@ bool OTDiscovery::getParam(OpenThermMessageID id,
     return true;
 }
 
+bool OTDiscovery::getParamAt(size_t index, OpenThermMessageID& id, uint16_t& value) const {
+    if (index >= _cachedParamCount) return false;
+    const uint8_t messageIndex = _cachedParamIndexes[index];
+    id    = static_cast<OpenThermMessageID>(messageIndex);
+    value = _cachedParamValues[index];
+    return true;
+}
+
 void OTDiscovery::completeGroupProbe(uint8_t probe) {
     _pendingGroupProbes &= static_cast<uint8_t>(~probe);
 }

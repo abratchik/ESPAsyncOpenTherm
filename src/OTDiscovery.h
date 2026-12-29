@@ -75,10 +75,12 @@ class OTDiscovery {
         // Returns false until a value has been read or accepted for writing.
         bool getParam(OpenThermMessageID id, uint16_t& value) const;
 
-        // Submits a write to a writable OTF_CONFIG parameter and caches it.
+        // Submits a write to a writable parameter and caches it.
         bool setParam(OpenThermMessageID id, uint16_t value);
 
+        size_t getParamCount() { return _cachedParamCount;};
 
+        bool getParamAt(size_t index, OpenThermMessageID& id, uint16_t& value) const;
 
         OTDiscoveryStatus status() const { return _status;};
 
