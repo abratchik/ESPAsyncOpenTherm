@@ -88,7 +88,7 @@ private:
     static const uint8_t TX_HALF_BIT_COUNT = TX_BIT_COUNT * 2;
     static const uint32_t RESPONSE_WINDOW = 800000UL;
 #if defined(ESP8266)
-    static const uint32_t HALF_BIT_TICKS = (F_CPU / 16U / 1000000U) * 500U;
+    static const uint32_t HALF_BIT_TICKS = 2500;
 #endif
 
     struct RxEdge {
