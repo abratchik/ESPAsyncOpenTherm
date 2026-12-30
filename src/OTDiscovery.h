@@ -78,9 +78,11 @@ class OTDiscovery {
         // Submits a write to a writable parameter and caches it.
         bool setParam(OpenThermMessageID id, uint16_t value);
 
-        size_t getParamCount() { return _cachedParamCount;};
+        size_t getParamCount() { return _cachedParamCount; };
 
         bool getParamAt(size_t index, OpenThermMessageID& id, uint16_t& value) const;
+
+        uint8_t getCachedParamIndex(uint8_t messageIndex) const;
 
         OTDiscoveryStatus status() const { return _status;};
 
@@ -119,8 +121,6 @@ class OTDiscovery {
             _status = OTDiscoveryStatus::OTDS_PENDING;
             app = nullptr;
         };
-
-        uint8_t getCachedParamIndex(uint8_t messageIndex) const;
 
         void storeParam(OpenThermMessageID id, uint16_t value,
                               OTEntryType type);
