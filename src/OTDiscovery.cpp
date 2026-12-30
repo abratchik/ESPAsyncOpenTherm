@@ -225,10 +225,18 @@ bool OTDiscovery::setParam(OpenThermMessageID id, uint16_t value) {
         return false;
     }
 
-    if (!app->submit(id, value)) {
+    OTEntryType type = message.type;
+    if (!app->submit(id, value,
+        [this, type](bool ok, OpenThermMessageID responseId, uint16_t data,
+                AsyncOpenTherm::OTState status) {
+                    if(ok) {
+                        storeParam(responseId, data, type);
+                    }
+                }
+            )) {
         return false;
     }
-    storeParam(messageIndex, id, value, message.type);
+
     return true;
 }
 
