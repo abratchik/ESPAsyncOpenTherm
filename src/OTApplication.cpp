@@ -15,7 +15,7 @@ bool OTApplication::begin(uint8_t rxPin, uint8_t txPin, bool rxInverted,
     _heartbeatQueued = false;
     _commandInFlight = false;
     _queuedCommandCount = 0;
-    _lastHeartbeatAt = millis() - _heartbeat_interval_ms;
+    // _lastHeartbeatAt = millis() - _heartbeat_interval_ms;
     _lastTransactionCompletedAt = millis() - _command_idle_gap_ms;
 
     return true;
@@ -41,14 +41,14 @@ void OTApplication::run() {
     _ot.run();
 
     const uint32_t now = millis();
-    if (_ot.isStarted() && !_heartbeatQueued &&
-        static_cast<uint32_t>(now - _lastHeartbeatAt) >= _heartbeat_interval_ms) {
-        const uint16_t payload = static_cast<uint16_t>(_masterStatus) << 8U;
-        if (enqueueCommand(OpenThermMessageID::Status, payload,
-                           nullptr, 0, true)) {
-            _lastHeartbeatAt = now;
-        }
-    }
+    // if (_ot.isStarted() && !_heartbeatQueued &&
+    //     static_cast<uint32_t>(now - _lastHeartbeatAt) >= _heartbeat_interval_ms) {
+    //     const uint16_t payload = static_cast<uint16_t>(_masterStatus) << 8U;
+    //     if (enqueueCommand(OpenThermMessageID::Status, payload,
+    //                        nullptr, 0, true)) {
+    //         _lastHeartbeatAt = now;
+    //     }
+    // }
 
     dispatchNextCommand(now);
 }
@@ -244,7 +244,7 @@ bool OTApplication::submitCommand(OpenThermMessageID id, uint16_t payload,
             break;
     }
 
-    if (!enqueueCommand(id, payload, cb, retries, false, forceRead)) {
+    if (!enqueueCommand(id, payload, cb, retries, id == OpenThermMessageID::Status, forceRead)) {
         return false;
     }
     if (idStatus == OTIDSupportStatus::OTSST_PROBE_PENDING) {

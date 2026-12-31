@@ -6,6 +6,13 @@ void OTScheduler::begin(OTDiscovery* disco) {
     _lastMillis = millis();
     _elapsedMillis = 0;
     _clockStarted = true;
+
+    DEBUG_OT_SCHEDULER("Scheduler initialized");
+
+    // add heartbeat schedule
+    if(!scheduleParam(OpenThermMessageID::Status, _heartbeat_interval_ms,OTScheduleUnit::MILLIS)){
+        DEBUG_OT_SCHEDULER("CRITICAL: heartbeat not scheduled!");
+    }
 }
 
 void OTScheduler::end() {
@@ -110,11 +117,13 @@ bool OTScheduler::schedule(bool isGroup, OTFuncGroup group,
                            OTScheduleUnit unit, bool repeating) {
     if (_disco == nullptr || delay == 0 ||
         (isGroup && group > OTF_DIAG)) {
+        DEBUG_OT_SCHEDULER("Discovery not initialized or invalid schedule group");
         return false;
     }
 
     uint64_t intervalMs = 0;
     if (!durationToMillis(delay, unit, intervalMs)) {
+        DEBUG_OT_SCHEDULER("Invalid schedule interval!");
         return false;
     }
     updateClock();
@@ -134,6 +143,7 @@ bool OTScheduler::schedule(bool isGroup, OTFuncGroup group,
     }
 
     if (availableEntry == nullptr) {
+        DEBUG_OT_SCHEDULER("Max number of schedule entries exceeded!");
         return false;
     }
 
@@ -151,6 +161,9 @@ bool OTScheduler::durationToMillis(uint32_t duration, OTScheduleUnit unit,
                                   uint64_t& milliseconds) {
     uint64_t multiplier = 0;
     switch (unit) {
+        case OTScheduleUnit::MILLIS:
+            multiplier = 1ULL;
+            break;
         case OTScheduleUnit::SECONDS:
             multiplier = 1000ULL;
             break;

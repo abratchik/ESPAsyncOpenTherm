@@ -186,7 +186,7 @@ namespace OTProtocol {
         OTF_STATUS, 
         // Configuration parameters are included in discovery. WO/RW commands have
         // highest priority; RO configuration reads have medium priority.
-        OTF_CONFIG,   
+        OTF_CONFIG,
         // Parameters representing some numeric parameter or a boolean indicator of a physical state.
         // Requires polling, high priority. 
         OTF_SENSORS,    
@@ -208,6 +208,40 @@ namespace OTProtocol {
         OTAppGroup appgrp;
         OTFuncGroup funcgrp;
     };
+
+    /**
+     * 
+     * 
+     * RFsensorStatusInformation (ID=98) — RF sensor status — write
+     * 
+     * HB:  bits 3:0 = sensor index; 
+     *      bits 7:4 = sensor type. 
+     *      Types include: 
+     *      room-temperature controller (0), 
+     *      room-temperature sensor (1), 
+     *      outside-temperature sensor (2), 
+     *      undefined (15).
+     * LB:  bits 1:0 = battery indication (00 none, 01 low, 10 nearly low, 11 no low battery); 
+     *      bits 4:2 = signal strength (000 none, through 101 strongest). 
+     *      bits 7:5 are reserved.
+     * 
+     * RemoteOverrideOperatingModeHeatingDHW (ID=99) — Remote override operating mode — read/write
+     * HB:  bits 3:0 = DHW mode; 
+     *      bit 4 = manual DHW push; 
+     *      bits 7:5 reserved and set to zero.
+     * LB:  bits 3:0 = HC1 mode; 
+     *      bits 7:4 = HC2 mode.
+     * 
+     *      For both heating circuits, modes 0–6 are: 
+     *      no override, 
+     *      auto, 
+     *      comfort, 
+     *      precomfort, 
+     *      reduced, protection,  
+     *      off. 
+     * 
+     *      DHW uses the same general scheme, with anti-legionella as mode 2 and comfort as mode 3.
+     */
 
     const OTMessage OT_MESSAGES[] PROGMEM = {
         { OpenThermMessageID::Status, FLAG8_8, RO, OTAPP_GENERAL, OTF_STATUS },

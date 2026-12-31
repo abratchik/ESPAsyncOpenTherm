@@ -322,8 +322,7 @@ void OTDiscovery::discoverNextParam() {
 
     OTMessage message;
     uint8_t pendingDiscovery = 0;
-    // we start from 1 since the Status (heartbeat) is assumed supported by default.
-    for (size_t tableIndex = 1; tableIndex < OT_MESSAGES_SIZE; ++tableIndex) {
+    for (size_t tableIndex = 0; tableIndex < OT_MESSAGES_SIZE; ++tableIndex) {
         memcpy_P(&message, &OT_MESSAGES[tableIndex], sizeof(message));
 
         if (!isReadableParam(message)) {

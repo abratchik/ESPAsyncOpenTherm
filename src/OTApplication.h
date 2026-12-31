@@ -20,9 +20,6 @@ using OTDoneCallback = std::function<void(bool success, OpenThermMessageID id,
 
 class OTApplication {
     public:
-        static const uint32_t MIN_HEARTBEAT_INTERVAL_MS = 250;
-        static const uint32_t DEF_HEARTBEAT_INTERVAL_MS = 1000;
-        static const uint32_t MAX_HEARTBEAT_INTERVAL_MS = 1150;
         static const uint32_t MIN_IDLE_GAP_MS = 100;
         static const uint32_t MAX_IDLE_GAP_MS = 800;
 
@@ -55,12 +52,6 @@ class OTApplication {
         void setIDSupport(OpenThermMessageID id, OTIDSupportStatus status);
         OTIDSupportStatus getIDSupport(OpenThermMessageID id);
 
-        void setHeartbeatIntervalMS(uint32_t millisec) {
-            if(millisec < MIN_HEARTBEAT_INTERVAL_MS || millisec > MAX_HEARTBEAT_INTERVAL_MS) return;
-            _heartbeat_interval_ms = millisec;
-        };
-        uint32_t getHeartbeatIntervalMS() {return _heartbeat_interval_ms; };
-
         void setIdleGapMS(uint32_t millisec) {
             if(millisec < MIN_IDLE_GAP_MS || millisec > MAX_IDLE_GAP_MS) return;
             _command_idle_gap_ms = millisec;
@@ -71,7 +62,6 @@ class OTApplication {
 
         static const uint8_t COMMAND_QUEUE_CAPACITY = 16;
 
-        uint32_t _heartbeat_interval_ms = DEF_HEARTBEAT_INTERVAL_MS;
         uint32_t _command_idle_gap_ms = MIN_IDLE_GAP_MS;
 
         struct QueuedCommand {

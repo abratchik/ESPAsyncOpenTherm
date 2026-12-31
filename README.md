@@ -21,12 +21,11 @@ application:
    without blocking the main loop.
 2. **`OTApplication`** (`OTApplication.h`) builds on that transport with a
    command queue. It schedules commands by priority, tracks which message IDs
-   the slave supports, and periodically sends a status heartbeat. An optional
-   `OTDoneCallback` passed to `begin()` is called for every successful slave
-   response. Call `OTApplication::run()` regularly from `loop()` to process the
-   transport and advance queued commands. Call `OTDiscovery::run()` regularly
-   as well to start its one-time configuration scan after the application-group
-   probes complete.
+   the slave supports. An optional `OTDoneCallback` passed to `begin()` is called 
+   for every successful slave response. Call `OTApplication::run()` regularly 
+   from `loop()` to process the transport and advance queued commands. Call 
+   `OTDiscovery::run()` regularly as well to start its one-time configuration scan 
+   after the application-group probes complete.
 3. **`OTDiscovery`** (`OTDiscovery.h`) and **`OTScheduler`** (`OTScheduler.h`) 
    are the high-level API. 
    **`OTDiscovery`** uses `OTApplication` and its queue to probe the slave's 
@@ -39,7 +38,8 @@ application:
    cache.
    **`OTScheduler`** allows to schedule periodic updates of OT param values cached
    in the OTDiscovery instance. This allows to read those params, which require 
-   frequent polling - like sensor values, for example. 
+   frequent polling - like sensor values, for example. OTScheduler is also generating
+   a heartbeat, which is necessary for monitoring the connection status.
 
 ## Implemented
 
@@ -51,8 +51,7 @@ application:
   result (`DONE`, `TIMEOUT`, or `ERROR`), along with response details when a
   matching response is received.
 - **Queue-based application support:** `OTApplication` schedules commands by
-  priority, tracks the support status of message IDs, and generates a status
-  heartbeat to monitor the slave connection.
+  priority, tracks the support status of message IDs.
 - **Slave discovery and configuration:** `OTDiscovery` determines supported
   application groups, reads supported RO/RW configuration parameters, and
   provides `getConfigParam()` and `setConfigParam()` accessors.
