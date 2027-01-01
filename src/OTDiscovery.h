@@ -12,6 +12,8 @@
 #ifndef OT_DISCOVERY_H
 #define OT_DISCOVERY_H
 
+#include <functional>
+
 #include "OTProtocol.h"
 #include "OTApplication.h"
 
@@ -31,11 +33,15 @@ enum OTDiscoveryStatus : byte {
     OTDS_DONE
 };
 
+using OTParamChangedCallback = std::function<void(
+    OpenThermMessageID id, uint16_t oldValue, uint16_t newValue)>;
 
 class OTDiscovery {
     public:
 
-        void begin(OTApplication* app);
+        // For a newly cached ID, oldValue is 0. Unchanged values do not trigger the callback.
+        void begin(OTApplication* app,
+                   OTParamChangedCallback paramChangedCallback = nullptr);
 
         void end();
 
@@ -103,6 +109,7 @@ class OTDiscovery {
         uint8_t _cachedParamIndexes[OT_MESSAGES_SIZE];
         uint16_t _cachedParamValues[OT_MESSAGES_SIZE];
         uint8_t _cachedParamCount;
+        OTParamChangedCallback _paramChangedCallback;
         uint8_t _refreshPending[(OT_MESSAGES_SIZE + 7) / 8];
         bool _refreshRequested;
         uint8_t _pendingGroupProbes;
@@ -115,6 +122,7 @@ class OTDiscovery {
             _productTypeSlave = 0;
             _productVerSlave = 0;
             _cachedParamCount = 0;
+            _paramChangedCallback = nullptr;
             memset(_refreshPending, 0, sizeof(_refreshPending));
             _refreshRequested = false;
             _pendingGroupProbes = 0;

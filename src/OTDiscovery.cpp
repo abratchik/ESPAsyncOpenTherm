@@ -5,9 +5,11 @@
 #define OTDST_MASK_LOW_OFF_PUMP     (0x1u << 12)
 #define OTDST_MASK_CH2_PRESENT      (0x1u << 13)
 
-void OTDiscovery::begin(OTApplication* app) {
+void OTDiscovery::begin(OTApplication* app,
+                        OTParamChangedCallback paramChangedCallback) {
     reset();
     this->app = app;
+    _paramChangedCallback = paramChangedCallback;
 
     app->submit(OpenThermMessageID::OpenThermVersionSlave/* ID 125 */, 0,
     [this](bool ok, OpenThermMessageID id, uint16_t data, AsyncOpenTherm::OTState status) {
@@ -269,6 +271,7 @@ void OTDiscovery::storeParam(uint8_t messageIndex, OpenThermMessageID id,
     const uint8_t index = getCachedParamIndex(messageIndex);
     const bool alreadyStored = index < _cachedParamCount &&
         _cachedParamIndexes[index] == messageIndex;
+    const uint16_t oldValue = alreadyStored ? _cachedParamValues[index] : 0;
     if (!alreadyStored) {
         if (_cachedParamCount >= OT_MESSAGES_SIZE) {
             return;
@@ -285,6 +288,9 @@ void OTDiscovery::storeParam(uint8_t messageIndex, OpenThermMessageID id,
         return;
     }
     _cachedParamValues[index] = value;
+    if ((!alreadyStored || oldValue != value) && _paramChangedCallback) {
+        _paramChangedCallback(id, oldValue, value);
+    }
 #ifdef DEBUG_ESP_ASYNC_OPENTHERM_DISCOVERY
     if(_status != OTDS_DONE) {
         if (type == FLOAT8_8) {
