@@ -80,7 +80,7 @@ bool OTApplication::enqueueCommand(OpenThermMessageID id,
 
     QueuedCommand command = {
         id, isWrite, payload,
-        getPriority(message.funcgrp, message.access),
+        getPriority(message.funcgrp),
         callback, retries, heartbeat
     };
 
@@ -188,13 +188,14 @@ void OTApplication::completeFrontCommand(OpenThermMessageID id,
 
 }
 
-uint8_t OTApplication::getPriority(OTFuncGroup group,
-                                          OTReadWrite access) {
+uint8_t OTApplication::getPriority(OTFuncGroup group) {
     switch (group) {
+        case OTF_STATUS:
+            return 0;
         case OTF_CONFIG:
-            return access == RO ? 2 : 0;
+            return 1;
         case OTF_SENSORS:
-            return 1;    
+            return 2;    
         case OTF_DIAG:
             return 3;
         case OTF_STATS:

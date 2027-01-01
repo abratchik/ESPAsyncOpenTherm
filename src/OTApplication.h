@@ -107,7 +107,7 @@ class OTApplication {
                                    uint16_t data);
         void completeFrontCommand(OpenThermMessageID id, OTMessageType type,
                                   AsyncOpenTherm::OTState status, uint16_t data);
-        static uint8_t getPriority(OTFuncGroup group, OTReadWrite access);
+        static uint8_t getPriority(OTFuncGroup group);
         static void onCommandResponse(OpenThermMessageID id, OTMessageType type,
                                        AsyncOpenTherm::OTState status,
                                        uint16_t data);
