@@ -185,11 +185,11 @@ namespace OTProtocol {
         // Assumed supported by default. Requires frequent polling, highest priority
         OTF_STATUS, 
         // Control parameters of the boiler. RO/RW require polling and are high priority. Typically include
-        // target setpoits for temperature, flow rate, pressure etc.
+        // target setpoits for temperature, flow rate, pressure, etc.
         OTF_CONTROL,
         // Parameters representing some numeric value or a boolean indicator of a physical state,
-        // like a temperature, pressure, flow rate, relative humidity, fan speed etc.
-        // Requires polling. 
+        // like a temperature, pressure, flow rate, relative humidity, fan speed, important fault
+        // flags etc. Requires polling. 
         OTF_SENSORS,    
         // Configuration parameters, included in discovery. Represent configuration settings of a master or 
         // a slave, miscellaneous information parameters like verison, product type, master/slave ID etc. 
@@ -254,7 +254,7 @@ namespace OTProtocol {
         { OpenThermMessageID::MConfigMMemberIDcode, FLAG8_U8, WO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::SConfigSMemberIDcode, FLAG8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::RemoteRequest, U8_U8, WO, OTAPP_GENERAL, OTF_CONFIG },
-        { OpenThermMessageID::ASFflags, FLAG8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
+        { OpenThermMessageID::ASFflags, FLAG8_U8, RO, OTAPP_GENERAL, OTF_SENSORS },
         { OpenThermMessageID::RBPflags, FLAG8_8, RO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::CoolingControl, FLOAT8_8, WO, OTAPP_COOL, OTF_CONFIG },
         { OpenThermMessageID::TsetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONTROL },
