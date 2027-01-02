@@ -179,24 +179,29 @@ namespace OTProtocol {
         OTAPP_SOLAR
     };
 
-    // OpenTherm functional groups
+    // OpenTherm functional groups (sorted by priority from highest to lowest)
     enum OTFuncGroup : byte {
         // Maps only to OpenThermMessageID::Status (0).
-        // Assumed supported by default. Requires frequent polling, low priority
+        // Assumed supported by default. Requires frequent polling, highest priority
         OTF_STATUS, 
-        // Configuration parameters are included in discovery. WO/RW commands have
-        // highest priority; RO configuration reads have medium priority.
-        OTF_CONFIG,
-        // Parameters representing some numeric parameter or a boolean indicator of a physical state.
-        // Requires polling, high priority. 
+        // Control parameters of the boiler. RO/RW require polling and are high priority. Typically include
+        // target setpoits for temperature, flow rate, pressure etc.
+        OTF_CONTROL,
+        // Parameters representing some numeric value or a boolean indicator of a physical state,
+        // like a temperature, pressure, flow rate, relative humidity, fan speed etc.
+        // Requires polling. 
         OTF_SENSORS,    
-        // Miscellaneous RO/RW information parameters like verison, product type, master/slave ID,
-        // brand name etc. 
-        // Doesnt require polling but can  be requested by user. Low priority
+        // Configuration parameters, included in discovery. Represent configuration settings of a master or 
+        // a slave, miscellaneous information parameters like verison, product type, master/slave ID etc. 
+        // Included in discovery, do not require frequent polling.
+        OTF_CONFIG,
+        // Statistics parameters, included in discovery. Represent various statistics like number of starts,
+        // number of hours of operation, cumulative energy production etc.
+        // Doesnt require polling but can  be requested by user. 
         OTF_STATS,
         // Diagnostic indicators and parameters reporting various fault information (diagnostic codes,
         // fault time etc).
-        // Requires regular polling, high prority.
+        // Requires regular polling, lowest priority.
         OTF_DIAG
     };
 
@@ -245,14 +250,14 @@ namespace OTProtocol {
 
     const OTMessage OT_MESSAGES[] PROGMEM = {
         { OpenThermMessageID::Status, FLAG8_8, RO, OTAPP_GENERAL, OTF_STATUS },
-        { OpenThermMessageID::TSet, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+        { OpenThermMessageID::TSet, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONTROL },
         { OpenThermMessageID::MConfigMMemberIDcode, FLAG8_U8, WO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::SConfigSMemberIDcode, FLAG8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::RemoteRequest, U8_U8, WO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::ASFflags, FLAG8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
         { OpenThermMessageID::RBPflags, FLAG8_8, RO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::CoolingControl, FLOAT8_8, WO, OTAPP_COOL, OTF_CONFIG },
-        { OpenThermMessageID::TsetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONFIG },
+        { OpenThermMessageID::TsetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONTROL },
         { OpenThermMessageID::TrOverride, FLOAT8_8, RO, OTAPP_HEAT, OTF_CONFIG },
         { OpenThermMessageID::TSP, U8_U8, RO, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::TSPindexTSPvalue, U8_U8, RW, OTAPP_GENERAL, OTF_CONFIG },
@@ -260,14 +265,14 @@ namespace OTProtocol {
         { OpenThermMessageID::FHBindexFHBvalue, U8_U8, RO, OTAPP_GENERAL, OTF_DIAG },
         { OpenThermMessageID::MaxRelModLevelSetting, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
         { OpenThermMessageID::MaxCapacityMinModLevel, U8_U8, RO, OTAPP_HEAT, OTF_CONFIG },
-        { OpenThermMessageID::TrSet, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONFIG },
+        { OpenThermMessageID::TrSet, FLOAT8_8, WO, OTAPP_HEAT, OTF_CONTROL },
         { OpenThermMessageID::RelModLevel, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::CHPressure, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::DHWFlowRate, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
         { OpenThermMessageID::DayTime, DAYTIME, RW, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::Date, DATE, RW, OTAPP_GENERAL, OTF_CONFIG },
         { OpenThermMessageID::Year, U16, RW, OTAPP_GENERAL, OTF_CONFIG },
-        { OpenThermMessageID::TrSetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONFIG },
+        { OpenThermMessageID::TrSetCH2, FLOAT8_8, WO, OTAPP_CH2, OTF_CONTROL },
         { OpenThermMessageID::Tr, FLOAT8_8, WO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::Tboiler, FLOAT8_8, RO, OTAPP_HEAT, OTF_SENSORS },
         { OpenThermMessageID::Tdhw, FLOAT8_8, RO, OTAPP_DWH, OTF_SENSORS },
@@ -286,7 +291,7 @@ namespace OTProtocol {
         { OpenThermMessageID::TrOverride2, FLOAT8_8, RO, OTAPP_HEAT, OTF_CONFIG },
         { OpenThermMessageID::TdhwSetUBTdhwSetLB, S8_S8, RO, OTAPP_DWH, OTF_CONFIG },
         { OpenThermMessageID::MaxTSetUBMaxTSetLB, S8_S8, RO, OTAPP_HEAT, OTF_CONFIG },
-        { OpenThermMessageID::TdhwSet, FLOAT8_8, RW, OTAPP_DWH, OTF_CONFIG },
+        { OpenThermMessageID::TdhwSet, FLOAT8_8, RW, OTAPP_DWH, OTF_CONTROL },
         { OpenThermMessageID::MaxTSet, FLOAT8_8, RW, OTAPP_HEAT, OTF_CONFIG },
         { OpenThermMessageID::StatusVentilationHeatRecovery, FLAG8_8, RO, OTAPP_VENT, OTF_SENSORS },
         { OpenThermMessageID::Vset, U8_U8, WO, OTAPP_VENT, OTF_CONFIG },
@@ -348,15 +353,6 @@ namespace OTProtocol {
     };
 
     constexpr size_t OT_MESSAGES_SIZE = sizeof(OT_MESSAGES) / sizeof(OT_MESSAGES[0]);
-    // constexpr size_t countFuncGroup(OTFuncGroup grp ) {
-    //     size_t count=0;
-    //     for(size_t i=0; i<OT_MESSAGES_SIZE; i++) {
-    //         if(OT_MESSAGES[i].funcgrp == grp) count++;
-    //     }
-    //     return count;
-    // }
-
-    // constexpr size_t OT_CONFIG_MESSAGE_COUNT = countFuncGroup(OTF_CONFIG);
 
     enum OTIDSupportStatus : uint8_t {
         // first probe pending

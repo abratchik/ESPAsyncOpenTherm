@@ -189,20 +189,7 @@ void OTApplication::completeFrontCommand(OpenThermMessageID id,
 }
 
 uint8_t OTApplication::getPriority(OTFuncGroup group) {
-    switch (group) {
-        case OTF_STATUS:
-            return 0;
-        case OTF_CONFIG:
-            return 1;
-        case OTF_SENSORS:
-            return 2;    
-        case OTF_DIAG:
-            return 3;
-        case OTF_STATS:
-            return 4;
-        default:
-            return 5;
-    }
+    return static_cast<uint8_t>(group);
 }
 
 void OTApplication::onCommandResponse(OpenThermMessageID id,
